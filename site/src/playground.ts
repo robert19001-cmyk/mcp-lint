@@ -1,4 +1,4 @@
-import { allRules } from 'mcp-lint-stable/rules';
+import { allRules } from '../../src/rules/index.ts';
 import brokenSample from '../public/examples/tools.json?raw';
 import { analyze, type Analysis, type Diagnostic, type Tool, type WorkerReply } from './lint-analysis';
 

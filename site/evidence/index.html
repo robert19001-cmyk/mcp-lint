@@ -62,8 +62,8 @@
         <section class="reference-section" id="methodology">
           <h2>Methodology</h2>
           <div class="evidence-methods">
-            <div><h3>Static check</h3><p>Run the pinned linter on saved tool definitions. Each diagnostic names a rule, a severity, and a path in the schema.</p></div>
-            <div><h3>Recovery heuristic</h3><p>Run the scorer on a saved reply and its available tool names. The lab uses fictional replies and runs the actual release scorer.</p></div>
+            <div><h3>Static check</h3><p>Run the linter on saved tool definitions. Each diagnostic names a rule, a severity, and a path in the schema.</p></div>
+            <div><h3>Recovery heuristic</h3><p>Run the scorer on a saved reply and its available tool names. The lab runs the repository’s scorer on fictional replies.</p></div>
             <div><h3>Live measurement</h3><p>Run the same scenario with a named model and client. Record the tool calls and whether the agent meets a defined success criterion.</p></div>
           </div>
         </section>
@@ -96,7 +96,7 @@
           <h2>Limits and versions</h2>
           <p>The static matrix reflects findings from the selected client profiles. Confirm runtime compatibility with the version of the client and MCP server you ship. For recovery, the scorer checks clues in the reply. Actual success depends on factors such as model behavior, credentials, and tool state.</p>
           <dl class="reference-pairs">
-            <div><dt>Linter and scorer</dt><dd>Published MCP-Lint %VITE_MCP_LINT_VERSION%.</dd></div>
+            <div><dt>Linter and scorer</dt><dd>MCP-Lint %VITE_MCP_LINT_VERSION%, built from this repository.</dd></div>
             <div><dt>Agent and client versions</dt><dd>The fixture runs use the linter alone. No model or client executes a tool.</dd></div>
             <div><dt>Live results for this release</dt><dd>No validated multi-model benchmark is published on this page.</dd></div>
           </dl>
@@ -111,7 +111,7 @@
             <li><a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">Model Context Protocol · Tools</a><p>Protocol reference for tool definitions, inputs, and results.</p></li>
             <li><a href="https://json-schema.org/draft/2020-12/json-schema-validation#name-required">JSON Schema Draft 2020-12 · Required</a><p>Defines how an object schema lists required property names.</p></li>
             <li><a href="https://developers.openai.com/api/docs/guides/function-calling#strict-mode">OpenAI · Strict function calling</a><p>Documents the object-schema requirements for the OpenAI rule profile.</p></li>
-            <li><a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robert19001-cmyk%2Fmcp-lint/versions/%VITE_MCP_LINT_VERSION%">MCP Registry · Release record</a><p>Identifies the registered package and release version used for these checks.</p></li>
+            <li><a href="%VITE_MCP_LINT_REGISTRY_RELEASE%">MCP Registry · Release record</a><p>Identifies the registered package and release version used for these checks.</p></li>
           </ul>
           <h3>Related research</h3>
           <ul class="evidence-sources">

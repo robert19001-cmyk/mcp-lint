@@ -1,6 +1,6 @@
 # MCP-Lint product website research
 
-Reviewed on 30 November 2026. The product scope is the published MCP-Lint 1.0.4 package. The site leads from one concrete schema finding to the product’s browser and CLI workflows.
+Reviewed on 30 November 2026. The published MCP-Lint 1.0.4 package was the reference for the initial review. The site leads from one concrete schema finding to the product’s browser and CLI workflows.
 
 ## Product references
 
@@ -42,10 +42,10 @@ Use the static pages for definitions, limitations, and evidence sources. Put des
 
 ## Release and evidence updates
 
-- **Product version**. Update the exact `mcp-lint-stable` npm alias and lockfile once the release is approved. The Vite config reads the version from the installed package for the pages and commands. Recheck the pinned release links and CLI snippets.
-- **Rule list**. The docs catalogue is generated at build time from the release’s public `mcp-lint/rules` export. Review the selected teaching examples manually when the alias changes.
+- **Product version**. The site build uses the root `package.json` version in its pages, CLI examples and release links. The Docs changelog is generated from the root `CHANGELOG.md`.
+- **Rule list**. Vite generates the docs catalogue from the same repository rules the playground runs. Review the teaching examples when the rules change.
 - **Compatibility**. Record which release and client profiles were used. The documented `compat` commands reproduce the static result for a saved fixture. Publish a runtime matrix only when it records the tested client, model and server versions.
 - **Reproducible fixtures**. Keep the downloadable `tools.json`, Playground samples, and Evidence results aligned. Re-run both schema versions and all three recovery cases before updating reported values.
 - **Benchmarks and sources**. Add approved outcomes and primary sources to `evidence/index.html`. Record the dataset revision, software versions, date, success criteria, denominators, and run conditions. Report model experiments independently of fixture outcomes.
 
-Technical source records were checked against the [v1.0.4 release](https://github.com/robert19001-cmyk/mcp-lint/releases/tag/v1.0.4), [npm registry metadata](https://registry.npmjs.org/mcp-lint/1.0.4), and the [pinned MCP Registry record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robert19001-cmyk%2Fmcp-lint/versions/1.0.4). The npm website gave an access challenge during the check while its registry endpoint returned version 1.0.4.
+Technical source records were checked against the [v1.0.4 release](https://github.com/robert19001-cmyk/mcp-lint/releases/tag/v1.0.4), [npm registry metadata](https://registry.npmjs.org/mcp-lint/1.0.4), and the [MCP Registry record for 1.0.4](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robert19001-cmyk%2Fmcp-lint/versions/1.0.4). The npm website gave an access challenge during the check while its registry endpoint returned version 1.0.4.

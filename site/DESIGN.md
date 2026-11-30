@@ -29,8 +29,8 @@ Open [the local preview](http://127.0.0.1:4731/). Build the static pages with `n
 
 ## Updating website content
 
-- **Release.** Update the exact `mcp-lint-stable` npm alias and lockfile after verifying the new release. Vite obtains the displayed version from the installed package. Before moving the pin, exercise the CLI examples, playground and recovery lab. The recovery import uses the published pure scorer module because the package's public barrel also loads Node's stdio probe.
-- **Rules.** The homepage runs the release's own engine and rules. The docs catalogue is rendered at build time from the same release. Check example output and manual command and rule notes when the release changes.
+- **Release.** Vite reads the version from the root `package.json` and renders the three latest numbered entries in the root `CHANGELOG.md` in the Docs changelog. The playground and the recovery lab bundle the repository's TypeScript source directly. The lab imports the pure scorer because the public recovery entry also loads the Node stdio probe.
+- **Rules.** The playground and generated docs catalogue use the same rule definitions from `src/rules`. Check example output and the CLI and rule notes when the engine or rules change.
 - **Evidence.** Update `evidence/index.html` with source links, versioned methods, observed outcomes and limitations. Keep static findings, heuristic results, and measurements from real agents identifiable in the page.
 - **Compatibility.** The docs describe static client rules. Add a live matrix only when published evidence includes client, model and version, corpus, date, procedure, and denominators.
 - **Share image.** `public/og.jpg` is a 1,200 × 630 capture derived from the home hero. Recapture after a material change to the release or hero.

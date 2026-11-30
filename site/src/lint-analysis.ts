@@ -1,5 +1,5 @@
-import { LintEngine } from 'mcp-lint-stable';
-import { allRules } from 'mcp-lint-stable/rules';
+import { LintEngine } from '../../src/core/engine.ts';
+import { allRules } from '../../src/rules/index.ts';
 
 export type Tool = Parameters<LintEngine['lint']>[0][number];
 export type Diagnostic = Omit<ReturnType<LintEngine['lint']>[number], 'fix'>;

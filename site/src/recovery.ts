@@ -1,5 +1,6 @@
-import { scoreRecovery } from '@stable-recovery';
-import type { RecoverySampleInput } from 'mcp-lint-stable/recover';
+// Import the scorer directly because the public recovery entry also loads the Node stdio probe.
+import { scoreRecovery } from '../../src/recover/score.ts';
+import type { RecoverySampleInput } from '../../src/recover/types.ts';
 
 const cases = {
   ambiguous: {

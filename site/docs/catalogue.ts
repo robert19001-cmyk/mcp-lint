@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { allRules } from 'mcp-lint-stable/rules';
+import { allRules } from '../../src/rules/index.ts';
 
 function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

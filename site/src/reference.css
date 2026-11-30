@@ -154,6 +154,39 @@
   font-family: var(--mono);
 }
 
+.release-notes {
+  max-width: 71ch;
+  color: var(--muted);
+}
+
+.release-notes h3,
+.release-notes h4 {
+  color: var(--ink);
+}
+
+.release-notes h4 {
+  margin-top: 12px;
+}
+
+.release-notes p,
+.release-notes ul,
+.release-notes ol {
+  margin-top: 8px;
+}
+
+.release-notes ul,
+.release-notes ol {
+  padding-inline-start: 24px;
+}
+
+.release-notes li + li {
+  margin-top: 6px;
+}
+
+.release-notes pre {
+  overflow-x: auto;
+}
+
 .doc-code {
   margin-block: 17px;
   border: 1px solid var(--line);

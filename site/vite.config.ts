@@ -1,26 +1,20 @@
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import pkg from '../package.json' with { type: 'json' };
 import { referenceCatalogue } from './docs/catalogue.ts';
+import { referenceChangelog } from './docs/changelog.ts';
 
-const require = createRequire(import.meta.url);
-const release = 'mcp-lint-stable';
-const recoveryEntry = pathToFileURL(require.resolve(`${release}/recover`));
-const { version } = require(fileURLToPath(new URL('../../package.json', recoveryEntry)));
 const sitePath = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-// Keep the browser on the published release. The recover barrel also pulls in Node stdio.
-process.env.VITE_MCP_LINT_VERSION = version;
+process.env.VITE_MCP_LINT_VERSION = pkg.version;
+// Substitute the full URL so the encoded server name cannot interrupt Vite's HTML token.
+process.env.VITE_MCP_LINT_REGISTRY_RELEASE =
+  `https://registry.modelcontextprotocol.io/v0.1/servers/${encodeURIComponent(pkg.mcpName)}/versions/${pkg.version}`;
 
 export default defineConfig({
   root: sitePath('.'),
-  plugins: [referenceCatalogue()],
+  plugins: [referenceCatalogue(), referenceChangelog()],
   base: process.env.SITE_BASE ?? '/',
-  resolve: {
-    alias: {
-      '@stable-recovery': fileURLToPath(new URL('./score.js', recoveryEntry)),
-    },
-  },
   server: { host: '127.0.0.1', port: 4731, strictPort: true },
   build: {
     outDir: 'dist',
