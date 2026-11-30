@@ -1,3 +1,28 @@
+## [Unreleased]
+
+## [1.1.0] — 2026-11-30
+
+### Added
+- Every rule carries evidence: category (spec, client, heuristic, unverified), sources, spec revision, verification date, confidence, and a minimal repro. `explain` and the MCP server show it. A rule may default to error only with spec or documented client evidence.
+- `schema/root-object`: inputSchema must have `type: "object"` at the root. A non-object outputSchema is a warning, since spec 2026-07-28 allows it.
+- `recover` reports `scorer: "recovery-v2"`, per-verdict counts, and per-sample assessments: verdict, next step, recovery tool, durability, execution state, retry safety, confidence, and quoted evidence. The 1.0.x fields are unchanged.
+- Recovery files and the MCP tool accept `agent` (extra tools, shell, fileEdit, browser, human) and tool hints. New findings include `recover/retry-unsafe`, `recover/unknown-state`, `recover/human-handoff`, and `recover/no-next-step`.
+- `mcp-lint responses <file>` checks recorded tools/call results: structuredContent against outputSchema, missing structuredContent, content block shape, text mirror, and status consistency. SDK export `mcp-lint/responses`.
+- Tools files may be `{ "tools": [...] }` or a JSON-RPC `tools/list` response.
+
+### Changed
+- `valid-json-schema-subset` no longer flags nested `anyOf`, `oneOf`, or `allOf`. Root-level composition stays an error (Anthropic API rejects it). `not`, `if/then/else`, and other strict-mode-only keywords are warnings.
+- `openai/strict-types` accepts `integer` and flags only names that are not JSON Schema types, for every client.
+- `openai/no-additional-properties` checks nested objects and is a warning, since strict mode is opt-in.
+- Errors became warnings where no primary source shows a hard failure: `no-content-encoding`, `no-recursive-refs`, `cursor/no-default-without-type` (which also stops flagging values constrained by anyOf, $ref, enum, or const), `annotations/readonly-conflict`, `tool-name/server-collision`, and a tool name with a dot or 65–128 characters. `annotations/destructive-unmarked` is info when the hint is missing, because the spec default is destructive.
+- A declared timeout still produces `recover/bounded-hang`. Without a recorded message, the Recovery assessment is `undetermined`.
+
+### Fixed
+- `recover/names-tool` accepted the failing tool's own name as the recovery step.
+- Inline commands such as `` `npx pkg login` `` were read as a call to the `login` tool.
+- `.env` and `Set TOKEN` instructions were not recognized as config steps.
+- Recovery preserves URL reachability diagnostics, enforces required result paths, and reads per-tool annotations even when tool names match hint keys.
+
 ## [1.0.4] — 2026-11-06
 
 ### Added

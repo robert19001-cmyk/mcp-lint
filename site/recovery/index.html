@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP error recovery lab · MCP-Lint</title>
+  <meta name="description" content="Follow four fictional tool failures through a decision tree. The recovery scorer flags missing next steps and unavailable actions in the saved replies.">
+  <meta name="theme-color" content="#f7f9fd">
+  <link rel="canonical" href="https://mcp-lint-alpha.vercel.app/recovery/">
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MCP-Lint">
+  <meta property="og:title" content="MCP error recovery lab · MCP-Lint">
+  <meta property="og:description" content="Follow four fictional tool failures through a decision tree. The recovery scorer flags missing next steps and unavailable actions in the saved replies.">
+  <meta property="og:url" content="https://mcp-lint-alpha.vercel.app/recovery/">
+  <meta property="og:image" content="https://mcp-lint-alpha.vercel.app/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="%BASE_URL%playground/">Playground</a>
+        <a href="%BASE_URL%recovery/" aria-current="page">Recovery</a>
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%research/">Research</a>
+      </nav>
+      <a class="header-github" href="https://github.com/robert19001-cmyk/mcp-lint">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="wrap lab-page" id="content" tabindex="-1">
+    <header class="page-intro"><p class="section-note">Saved failure replies</p><h1>Recovery lab</h1><p>Follow four fictional tool failures through a decision tree. The recovery scorer flags missing next steps and unavailable actions in the saved replies.</p></header>
+    <section aria-labelledby="decision-scenarios">
+      <h2 class="lab-demo-title" id="decision-scenarios">Decision scenarios</h2>
+      <div id="recovery-app"></div>
+    </section>
+    <noscript><p class="noscript-note">Enable JavaScript to compare scenarios, or read the recovery reference.</p></noscript>
+    <nav class="related-pages" aria-label="Related resources"><a href="%BASE_URL%docs/#recovery">Recovery reference</a><a href="%BASE_URL%research/#methodology">How the checks are evaluated</a></nav>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%rules/">Rules</a>
+        <a href="%BASE_URL%research/">Research</a>
+        <a href="%BASE_URL%changelog/">Changelog</a>
+        <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/main/LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

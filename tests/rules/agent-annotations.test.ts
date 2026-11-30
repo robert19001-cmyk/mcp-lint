@@ -39,17 +39,19 @@ describe('agent and annotation rules', () => {
       description: 'Delete one file.',
     }]).filter((item) => item.ruleId === 'annotations/destructive-unmarked');
     expect(found).toHaveLength(1);
-    expect(found[0]?.severity).toBe('warning');
+    // Changed in 1.1: the spec default for destructiveHint is true, so a missing hint is info.
+    expect(found[0]?.severity).toBe('info');
   });
 
-  it('errors when a destructive tool denies the hint', () => {
+  it('warns when a destructive tool denies the hint', () => {
     const found = engine.lint([{
       ...base,
       name: 'sendEmail',
       description: 'Send a message.',
       annotations: { destructiveHint: false },
     }]).find((item) => item.ruleId === 'annotations/destructive-unmarked');
-    expect(found?.severity).toBe('error');
+    // Changed in 1.1: the destructive-name match is a heuristic, so a warning.
+    expect(found?.severity).toBe('warning');
   });
 
   it('accepts an explicit destructive hint', () => {

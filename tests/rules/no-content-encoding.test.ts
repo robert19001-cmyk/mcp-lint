@@ -23,7 +23,8 @@ describe('no-content-encoding', () => {
     const diagnostics = noContentEncoding.check(tool, ctx);
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].ruleId).toBe('no-content-encoding');
-    expect(diagnostics[0].severity).toBe('error');
+    // Changed in 1.1 (docs/engineering/IMPLEMENTATION-STATUS.md): no primary source for a hard failure, so a warning.
+    expect(diagnostics[0].severity).toBe('warning');
     expect(diagnostics[0].path).toBe('inputSchema.properties.data');
   });
 

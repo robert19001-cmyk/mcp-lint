@@ -1,0 +1,38 @@
+{
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Current weather for a city.",
+      "inputSchema": { "type": "object", "properties": { "city": { "type": "string" } }, "required": ["city"] },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "temperature": { "type": "number" }, "conditions": { "type": "string" } },
+        "required": ["temperature", "conditions"],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "responses": [
+    {
+      "id": "ok",
+      "tool": "get_weather",
+      "result": {
+        "content": [{ "type": "text", "text": "{\"temperature\":21.5,\"conditions\":\"sunny\"}" }],
+        "structuredContent": { "temperature": 21.5, "conditions": "sunny" }
+      }
+    },
+    {
+      "id": "wrong-type",
+      "tool": "get_weather",
+      "result": {
+        "content": [{ "type": "text", "text": "{\"temperature\":\"21\"}" }],
+        "structuredContent": { "temperature": "21" }
+      }
+    },
+    {
+      "id": "error-as-success",
+      "tool": "get_weather",
+      "result": { "content": [{ "type": "text", "text": "Error: city not found" }] }
+    }
+  ]
+}

@@ -57,7 +57,8 @@ describe('no-recursive-refs', () => {
     const diagnostics = noRecursiveRefs.check(tool, ctx);
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].ruleId).toBe('no-recursive-refs');
-    expect(diagnostics[0].severity).toBe('error');
+    // Changed in 1.1 (docs/engineering/IMPLEMENTATION-STATUS.md): no primary source for a hard failure, so a warning.
+    expect(diagnostics[0].severity).toBe('warning');
   });
 
   it('detects mutual recursion (A -> B -> A)', () => {

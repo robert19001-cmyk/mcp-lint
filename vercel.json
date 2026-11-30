@@ -3,5 +3,8 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run site:build",
   "outputDirectory": "site/dist",
-  "framework": null
+  "framework": null,
+  "git": {
+    "deploymentEnabled": false
+  }
 }

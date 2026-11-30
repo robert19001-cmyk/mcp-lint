@@ -51,3 +51,41 @@ describe('loadFile', () => {
     }
   });
 });
+
+describe('loadFile wrapped shapes (regression: { tools: [...] } was rejected in 1.0.4)', () => {
+  it('accepts a tools/list result object', async () => {
+    const { writeFile, unlink } = await import('node:fs/promises');
+    const tmp = resolve(fixtures, 'edge-cases/wrapped-tools.json');
+    await writeFile(tmp, JSON.stringify({ tools: [{ name: 'ping', inputSchema: { type: 'object' } }] }));
+    try {
+      const tools = await loadFile(tmp);
+      expect(tools.map((t) => t.name)).toEqual(['ping']);
+    } finally {
+      await unlink(tmp);
+    }
+  });
+
+  it('accepts a JSON-RPC tools/list response', async () => {
+    const { writeFile, unlink } = await import('node:fs/promises');
+    const tmp = resolve(fixtures, 'edge-cases/jsonrpc-tools.json');
+    await writeFile(tmp, JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'ping', inputSchema: { type: 'object' } }] } }));
+    try {
+      const tools = await loadFile(tmp);
+      expect(tools.map((t) => t.name)).toEqual(['ping']);
+    } finally {
+      await unlink(tmp);
+    }
+  });
+
+  it('accepts a YAML document with a tools key', async () => {
+    const { writeFile, unlink } = await import('node:fs/promises');
+    const tmp = resolve(fixtures, 'edge-cases/wrapped-tools.yaml');
+    await writeFile(tmp, 'tools:\n  - name: ping\n    inputSchema:\n      type: object\n');
+    try {
+      const tools = await loadFile(tmp);
+      expect(tools).toHaveLength(1);
+    } finally {
+      await unlink(tmp);
+    }
+  });
+});

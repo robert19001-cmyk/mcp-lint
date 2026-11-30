@@ -4,8 +4,8 @@ import { walkSchema } from '../utils/schema-walker.js';
 
 export const noContentEncoding: Rule = {
   id: 'no-content-encoding',
-  severity: 'error',
-  description: '`contentEncoding` is not part of the JSON Schema subset used by MCP clients.',
+  severity: 'warning',
+  description: '`contentEncoding` is valid JSON Schema 2020-12, but models rarely fill encoded strings correctly. No client is documented to reject it.',
   fixClass: 'safe',
   clients: ['claude', 'cursor', 'gemini', 'vscode'],
   docs: {
@@ -23,7 +23,7 @@ export const noContentEncoding: Rule = {
         const diagnosticPath = path ? `inputSchema.${path}` : 'inputSchema';
         diagnostics.push({
           ruleId: 'no-content-encoding',
-          severity: 'error',
+          severity: 'warning',
           message: `"contentEncoding" at "${diagnosticPath}" is not supported by MCP clients and causes parse failures in strict validators.`,
           toolName: tool.name,
           path: diagnosticPath,

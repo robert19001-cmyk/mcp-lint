@@ -19,6 +19,8 @@ import { noUnreachableInstruction } from './agent-unreachable.js';
 import { destructiveUnmarked, readonlyConflict } from './destructive-hint.js';
 import { toolNameClientSafe, toolNameDuplicate, toolNameServerCollision } from './tool-name.js';
 import { catalogRules } from './catalog.js';
+import { rootObject } from './root-object.js';
+import { RULE_EVIDENCE } from './evidence.js';
 
 export const allRules: Rule[] = [
   noRequiredFalse,
@@ -46,5 +48,14 @@ export const allRules: Rule[] = [
   toolNameClientSafe,
   toolNameDuplicate,
   toolNameServerCollision,
+  rootObject,
   ...catalogRules,
 ];
+
+for (const rule of allRules) {
+  const evidence = RULE_EVIDENCE[rule.id];
+  if (evidence && !rule.evidence) rule.evidence = evidence;
+}
+
+export { RULE_EVIDENCE, ruleEvidence } from './evidence.js';
+export type { RuleEvidence, EvidenceCategory, EvidenceConfidence } from './evidence.js';

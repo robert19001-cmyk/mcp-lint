@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research and evidence · MCP-Lint</title>
+  <meta name="description" content="Read the research on AI agent reliability behind MCP-Lint and reproduce its schema and recovery fixture results.">
+  <meta name="theme-color" content="#f7f9fd">
+  <link rel="canonical" href="https://mcp-lint-alpha.vercel.app/research/">
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MCP-Lint">
+  <meta property="og:title" content="Research and evidence · MCP-Lint">
+  <meta property="og:description" content="Read the research on AI agent reliability behind MCP-Lint and reproduce its schema and recovery fixture results.">
+  <meta property="og:url" content="https://mcp-lint-alpha.vercel.app/research/">
+  <meta property="og:image" content="https://mcp-lint-alpha.vercel.app/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/src/styles.css">
+  <link rel="stylesheet" href="/src/reference.css">
+</head>
+<body class="reference reference--research">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="%BASE_URL%playground/">Playground</a>
+        <a href="%BASE_URL%recovery/">Recovery</a>
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%research/" aria-current="page">Research</a>
+      </nav>
+      <a class="header-github" href="https://github.com/robert19001-cmyk/mcp-lint">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="content" tabindex="-1">
+    <div class="reference-intro">
+      <div class="wrap reference-heading">
+        <div>
+          <h1>Research</h1>
+          <p>See which MCP-Lint checks can be reproduced from saved data and what a live agent experiment must measure.</p>
+        </div>
+        <a class="reference-version" href="https://github.com/robert19001-cmyk/mcp-lint/releases/tag/v%VITE_MCP_LINT_VERSION%">Release %VITE_MCP_LINT_VERSION% <span aria-hidden="true">↗</span></a>
+
+      </div>
+    </div>
+
+    <div class="wrap reference-layout">
+      <aside class="reference-sidebar">
+        <nav aria-label="On this page">
+          <p>On this page</p>
+          <ul>
+            <li><a href="#methodology">Methodology</a></li>
+            <li><a href="#results">Fixture results</a></li>
+            <li><a href="#verified-rules">Rule sources and tests</a></li>
+            <li><a href="#limits">Limits and versions</a></li>
+            <li><a href="#sources">Publications</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <article class="reference-content" aria-label="MCP-Lint research">
+        <section class="reference-section" id="methodology">
+          <h2>Methodology</h2>
+          <ol class="evidence-trace" aria-label="Evidence workflow">
+            <li><a href="#sources">Research</a></li>
+            <li><a href="#verified-rules">Evidence</a></li>
+            <li><a href="%BASE_URL%rules/">Rules</a></li>
+            <li><a href="#verified-rules">Tests</a></li>
+            <li><a href="#results">Results</a></li>
+          </ol>
+          <div class="evidence-methods">
+            <div><h3>Static check</h3><p>Run built-in rules on saved tool definitions. Each finding identifies the rule, a severity, and the affected part of the definition.</p></div>
+            <div><h3>Recovery heuristic</h3><p>Score a saved reply and the names of the tools available to its caller. The lab uses fictional scenarios to show what the scorer can detect.</p></div>
+            <div><h3>Live measurement</h3><p>Run a scenario with a named model and client. Record the tool calls and whether the task met a defined success criterion.</p></div>
+          </div>
+        </section>
+
+        <section class="reference-section" id="results">
+          <h2>Reproducible fixture results</h2>
+          <p>These results are generated during the site build by running the release engine and scorer on saved fixtures. They measure findings for those inputs.</p>
+          <div class="fixture-ledger">
+            <div>
+              <p class="fixture-tag"><span></span> Static check</p>
+              <h3>Tool schema fixture</h3>
+              <dl class="fixture-comparison">
+                <div><dt><a href="%BASE_URL%examples/tools.json" download>Original definition</a></dt><dd><!-- schema-fixture-findings --></dd></div>
+                <div><dt><a href="%BASE_URL%examples/tools-corrected.json" download>Corrected definition</a></dt><dd><!-- corrected-fixture-findings --></dd></div>
+              </dl>
+            </div>
+            <div>
+              <p class="fixture-tag"><span></span> Recovery heuristic</p>
+              <h3>Saved error replies</h3>
+              <strong><!-- recovery-fixture-findings --></strong>
+              <p><!-- recovery-fixture-passes --></p>
+              <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/examples/recover/bad-credential.json">View release fixture</a>
+            </div>
+          </div>
+          <div class="evidence-links"><a href="%BASE_URL%playground/">Run the schema sample</a><a href="%BASE_URL%recovery/">Explore recovery scenarios</a></div>
+        </section>
+
+        <section class="reference-section" id="verified-rules">
+          <h2>Rule sources and tests</h2>
+          <p>These release tests cover case-level findings and passing cases. The catalogue lists every built-in rule with the examples and source references available for it.</p>
+          <dl class="reference-pairs evidence-rules">
+            <div><dt><a href="%BASE_URL%rules/#rule-no-required-false"><code>no-required-false</code></a></dt><dd>Catches boolean <code>required: false</code> in schema nodes. <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/tests/rules/no-required-false.test.ts">Rule tests</a></dd></div>
+            <div><dt><a href="%BASE_URL%rules/#rule-openai/no-additional-properties"><code>openai/no-additional-properties</code></a></dt><dd>Checks the root object against a constraint from OpenAI strict mode. <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/tests/rules/openai.test.ts">Rule tests</a></dd></div>
+            <div><dt><code>recover/names-tool</code></dt><dd>Flags a credential or permission reply that names none of the supplied tools. <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/tests/recover/score.test.ts">Scorer tests</a></dd></div>
+          </dl>
+        </section>
+
+        <section class="reference-section" id="limits">
+          <h2>Limits and versions</h2>
+          <dl class="reference-pairs research-limits">
+            <div><dt>Checked release</dt><dd>MCP-Lint %VITE_MCP_LINT_VERSION%, from the repository engine and release fixtures.</dd></div>
+            <div><dt>Client and model coverage</dt><dd>The fixtures test static rule behavior. No client, model, or server executes a tool during the run.</dd></div>
+            <div><dt>Calibration status</dt><dd>Validated multi-model results are pending. The fixture results report the current release’s heuristic behavior.</dd></div>
+          </dl>
+          <h3>Experiment record</h3>
+          <p>Record the fixture revision, server and client versions, model ID, linter version, date, and procedure. Define success before running trials. Report successful runs alongside the total number of runs, timeouts, and exclusions.</p>
+        </section>
+
+        <section class="reference-section" id="sources">
+          <h2>Publications and specifications</h2>
+          <ul class="evidence-sources">
+            <li><span>Preprint · 2026</span><a href="https://arxiv.org/abs/2609.35381v2">MCP Error Messages Written for Developers Hurt the Most Capable Agents Most</a><p>Xu and Wu study how error-message wording changes recovery for tool-limited agents in their experiments.</p></li>
+            <li><span>Preprint · 2026</span><a href="https://arxiv.org/abs/2609.00072">Can MCP Clients Decide What to Do After Failure?</a><p>Mehan examines what a client can infer from the returned error alone, including the limits of deciding whether to retry.</p></li>
+            <li><span>Preprint · 2026</span><a href="https://arxiv.org/abs/2602.14878v3">Model Context Protocol Tool Descriptions Are Smelly!</a><p>Hasan et al. study tool-description quality and its effects in the authors’ agent experiments.</p></li>
+            <li><span>ICML · 2025</span><a href="https://proceedings.mlr.press/v267/patil25a.html">The Berkeley Function Calling Leaderboard</a><p>Patil et al. describe a benchmark for evaluating function selection and multi-turn tool use.</p></li>
+            <li><span>Protocol revision · 2026-07-28</span><a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">Model Context Protocol: Tools</a><p>Protocol reference for tool definitions, inputs, and results.</p></li>
+            <li><span>Schema vocabulary · 2020-12</span><a href="https://json-schema.org/draft/2020-12/json-schema-validation#name-required">JSON Schema: Required properties</a><p>Defines how an object schema lists its required properties.</p></li>
+            <li><span>Release record</span><a href="%VITE_MCP_LINT_REGISTRY_RELEASE%">MCP Registry</a><p>Identifies the registered package version.</p></li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%research/" aria-current="page">Research</a>
+        <a href="%BASE_URL%rules/">Rules</a>
+        <a href="%BASE_URL%changelog/">Changelog</a>
+        <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/main/LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

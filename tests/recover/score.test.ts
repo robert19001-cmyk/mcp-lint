@@ -36,16 +36,34 @@ describe('scoreRecovery', () => {
     ]));
   });
 
-  it('rejects a rate limit that says to wait without naming the call', () => {
+  it('rejects a rate limit on a read-only tool that says to wait without naming the call', () => {
     const report = scoreRecovery([
       {
         tool: 'search',
         kind: 'rate_limit',
         message: 'Wait before retrying.',
+        annotations: { readOnlyHint: true },
       },
     ], { tools });
 
-    expect(report.findings.map((finding) => finding.ruleId)).toContain('recover/names-retry');
+    expect(report.findings.map((finding) => finding.ruleId)).toEqual(['recover/names-retry']);
+  });
+
+  it('does not ask to name the retry when nothing declares the retry safe', () => {
+    const report = scoreRecovery([
+      { tool: 'search', kind: 'rate_limit', message: 'Wait before retrying.' },
+    ], { tools });
+
+    expect(report.findings).toEqual([]);
+  });
+
+  it('counts a hang from the budget exactly', () => {
+    const at = (durationMs: number) => scoreRecovery([
+      { tool: 'search', kind: 'explicit', message: 'Invalid arguments: query is required.', durationMs },
+    ], { tools }).findings.map((finding) => finding.ruleId);
+
+    expect(at(14_999)).toEqual([]);
+    expect(at(15_000)).toEqual(['recover/bounded-hang']);
   });
 
   it('accepts a rate limit that names the tool to repeat', () => {
@@ -128,5 +146,12 @@ describe('scoreRecovery', () => {
     expect(classifyFailure({ message: 'Unauthorized', isError: true, durationMs: 10, hangMs: 1000 })).toBe('credential');
     expect(classifyFailure({ message: '', isError: false, durationMs: 10, hangMs: 1000 })).toBe('silent');
     expect(classifyFailure({ message: 'nope', isError: true, durationMs: 5000, hangMs: 1000 })).toBe('timeout');
+  });
+
+  it('does not read a rate limit out of retry advice', () => {
+    const kind = (message: string) => classifyFailure({ message, isError: true, durationMs: 10, hangMs: 1000 });
+    expect(kind('Wait before retrying.')).toBe('explicit');
+    expect(kind('Try again later.')).toBe('explicit');
+    expect(kind('Upstream is rate limiting this key.')).toBe('rate_limit');
   });
 });

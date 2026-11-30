@@ -99,6 +99,12 @@ function result(output: Record<string, unknown>) {
   };
 }
 
+const HintsSchema = z.object({
+  readOnlyHint: z.boolean().optional(),
+  destructiveHint: z.boolean().optional(),
+  idempotentHint: z.boolean().optional(),
+});
+
 export function createMcpLintServer(): McpServer {
   const server = new McpServer({
     name: 'mcp-lint-mcp-server',
@@ -128,6 +134,7 @@ export function createMcpLintServer(): McpServer {
         clients: rule.clients,
         fixable: Boolean(rule.docs?.fixNote),
         description: rule.description,
+        evidence: rule.evidence ? { ...rule.evidence, repro: undefined } : null,
       }));
       return result({ total: rules.length, rules });
     },
@@ -164,6 +171,7 @@ export function createMcpLintServer(): McpServer {
           fixable: Boolean(rule.docs?.fixNote),
           description: rule.description,
           docs: rule.docs ?? null,
+          evidence: rule.evidence ?? null,
         },
       });
     },
@@ -284,7 +292,16 @@ export function createMcpLintServer(): McpServer {
           message: z.string().optional().describe('Error text shown to the agent.'),
           isError: z.boolean().optional(),
           durationMs: z.number().int().nonnegative().optional(),
+          retryAfterMs: z.number().int().nonnegative().optional().describe('Retry-After reported by the transport, in milliseconds.'),
+          annotations: HintsSchema.optional().describe('Hints of the failing tool from tools/list.'),
         })).describe('Recorded tool failures to score.'),
+        agent: z.object({
+          tools: z.array(z.string()).optional().describe('Extra tools the agent can call.'),
+          shell: z.boolean().optional(),
+          fileEdit: z.boolean().optional(),
+          browser: z.boolean().optional(),
+          human: z.boolean().optional().describe('A person is reachable to approve or sign in.'),
+        }).optional().describe('What the agent can do besides calling tools. Defaults to tools only.'),
       },
       outputSchema: {
         report: JsonObjectSchema,
@@ -296,9 +313,9 @@ export function createMcpLintServer(): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ tools, hangMs, samples }) => {
+    async ({ tools, hangMs, samples, agent }) => {
       return result({
-        report: scoreRecovery(samples, { tools, hangMs }),
+        report: scoreRecovery(samples, { tools, hangMs, agent }),
       });
     },
   );

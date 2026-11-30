@@ -13,10 +13,15 @@ function inferType(value: unknown): string | undefined {
   return undefined;
 }
 
+/** anyOf/oneOf/allOf/$ref/enum/const already say what the value is. Flagging them was a 1.0.4 false positive. */
+function constrainedWithoutType(schema: Record<string, unknown>): boolean {
+  return ['anyOf', 'oneOf', 'allOf', '$ref', 'enum', 'const'].some((key) => schema[key] !== undefined);
+}
+
 export const cursorNoDefaultWithoutType: Rule = {
   id: 'cursor/no-default-without-type',
-  severity: 'error',
-  description: 'Cursor requires an explicit `type` when a `default` value is present.',
+  severity: 'warning',
+  description: 'Reported, not documented: Cursor may mishandle a `default` without an explicit `type`.',
   fixClass: 'review',
   clients: ['cursor'],
 
@@ -24,13 +29,13 @@ export const cursorNoDefaultWithoutType: Rule = {
     const diagnostics: Diagnostic[] = [];
 
     walkSchema(tool.inputSchema, (schema, path) => {
-      if (schema.default !== undefined && schema.type === undefined) {
+      if (schema.default !== undefined && schema.type === undefined && !constrainedWithoutType(schema)) {
         const diagnosticPath = path ? `inputSchema.${path}` : 'inputSchema';
         const inferred = inferType(schema.default);
         diagnostics.push({
           ruleId: 'cursor/no-default-without-type',
-          severity: 'error',
-          message: `Property at "${diagnosticPath}" has a \`default\` value but no \`type\`. Cursor requires an explicit type when defaults are present.`,
+          severity: 'warning',
+          message: `Property at "${diagnosticPath}" has a \`default\` value but no \`type\`. Reported (not documented) to fail in Cursor without an explicit type.`,
           toolName: tool.name,
           path: diagnosticPath,
           clients: ['cursor'],

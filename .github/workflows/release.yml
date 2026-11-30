@@ -1,146 +1,249 @@
 name: Release
 
-# Every push to main checks package.json "version".
-# - Version not on npm yet  -> test, npm publish (Trusted Publishing / OIDC, with provenance),
-#                              git tag + GitHub Release (notes from CHANGELOG.md), MCP Registry publish.
-# - Version already on npm  -> nothing is published; only a missing tag/release or a
-#                              lagging MCP Registry entry is filled in.
-# To release: `npm version patch|minor|major` (also syncs server.json), add the
-# CHANGELOG section, push / merge to main.
-
 on:
   push:
     branches: [main]
+    paths: [release-facts.json]
   workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+        description: Full SHA selected on main
+      mode:
+        required: true
+        type: choice
+        options:
+          - package
+          - site-only
+        default: package
+      publish:
+        required: true
+        type: boolean
+        default: false
+        description: Request publication through the protected release environment
+      verify_access:
+        required: false
+        type: boolean
+        default: false
+        description: Verify Vercel read access without building or publishing
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  verify-access:
+    if: github.repository == 'robert19001-cmyk/mcp-lint' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.verify_access && !inputs.publish
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
     permissions:
-      contents: write   # tag + GitHub Release
-      id-token: write   # npm Trusted Publishing + provenance, MCP Registry github-oidc login
-    env:
-      MCP_PUBLISHER_VERSION: v1.8.21
+      contents: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v5
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
-          cache: npm
-
-      - name: npm with Trusted Publishing support
-        run: npm install -g npm@^11.5.1
-
-      - name: What needs publishing
-        id: plan
+          package-manager-cache: false
+      - name: Check exact SHA and verify Vercel project read access
+        env:
+          EXPECTED_SHA: ${{ inputs.sha }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
-          set -euo pipefail
-          NAME=$(node -p "require('./package.json').name")
-          VERSION=$(node -p "require('./package.json').version")
-          SERVER=$(node -p "require('./server.json').name")
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "server=$SERVER" >> "$GITHUB_OUTPUT"
+          test "$EXPECTED_SHA" = "$GITHUB_SHA" && test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || exit 1
+          node scripts/release-verify-access.mjs
 
-          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then NPM=false; else NPM=true; fi
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then TAG=false; else TAG=true; fi
-          if gh release view "v$VERSION" >/dev/null 2>&1; then GHREL=false; else GHREL=true; fi
-          LATEST=$(curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=$SERVER" \
-            | jq -r --arg n "$SERVER" '[.servers[] | select(.server.name==$n) | select(._meta["io.modelcontextprotocol.registry/official"].isLatest==true) | .server.version][0] // ""' || echo "")
-          if [ "$LATEST" = "$VERSION" ]; then REG=false; else REG=true; fi
-
-          echo "npm=$NPM" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "ghrelease=$GHREL" >> "$GITHUB_OUTPUT"
-          echo "registry=$REG" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Release plan for $NAME $VERSION"
-            echo "- npm publish: $NPM"
-            echo "- git tag v$VERSION: $TAG"
-            echo "- GitHub Release: $GHREL"
-            echo "- MCP Registry (latest there: ${LATEST:-none}): $REG"
-          } >> "$GITHUB_STEP_SUMMARY"
+  candidate:
+    if: github.repository == 'robert19001-cmyk/mcp-lint' && github.ref == 'refs/heads/main' && !inputs.verify_access
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      manifest: ${{ steps.candidate.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - name: Check exact SHA
+        env:
+          EXPECTED_SHA: ${{ inputs.sha || github.sha }}
+        run: test "$EXPECTED_SHA" = "$GITHUB_SHA" && test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify CI for selected SHA
         env:
           GH_TOKEN: ${{ github.token }}
-
-      - name: server.json version matches package.json
-        run: npm run version:check
-
-      - name: Install, build, test
-        if: steps.plan.outputs.npm == 'true'
-        run: |
-          npm ci
-          npm run build
-          npm test
-          node dist/index.js --version
-          npm pack --dry-run
-
-      - name: Publish to npm
-        if: steps.plan.outputs.npm == 'true'
-        # Trusted Publishing (OIDC) is used when no NPM_TOKEN secret exists.
-        # NPM_TOKEN is only a fallback if Trusted Publishing is not configured.
-        run: npm publish --provenance --access public --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Tag and GitHub Release
-        if: steps.plan.outputs.ghrelease == 'true'
         run: |
           set -euo pipefail
-          V="${{ steps.plan.outputs.version }}"
-          node scripts/release-notes.mjs "$V" > release-notes.md
-          echo "" >> release-notes.md
-          echo "npm: https://www.npmjs.com/package/${{ steps.plan.outputs.name }}/v/$V" >> release-notes.md
-          if [ "${{ steps.plan.outputs.tag }}" = "true" ]; then
-            gh release create "v$V" --target "$GITHUB_SHA" --title "v$V" --notes-file release-notes.md
-          else
-            gh release create "v$V" --verify-tag --title "v$V" --notes-file release-notes.md
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - name: Wait until npm serves the version
-        if: steps.plan.outputs.registry == 'true'
-        run: |
-          for i in $(seq 1 30); do
-            npm view "${{ steps.plan.outputs.name }}@${{ steps.plan.outputs.version }}" version && exit 0
+          for _ in $(seq 1 30); do
+            result="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&per_page=1" \
+              --jq '.workflow_runs[0] | select(.status == "completed") | .conclusion // empty')"
+            if [ "$result" = success ]; then exit 0; fi
+            if [ -n "$result" ]; then echo "CI concluded $result"; exit 1; fi
             sleep 10
           done
-          echo "npm does not show the version yet"; exit 1
+          echo "CI run unavailable for $GITHUB_SHA"
+          exit 1
+      - name: Install reviewed tool versions
+        run: |
+          set -euo pipefail
+          npm install -g --ignore-scripts npm@11.16.0
+          mkdir "$RUNNER_TEMP/release-bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tgz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP/release-bin" gitleaks
+          echo "$RUNNER_TEMP/release-bin" >> "$GITHUB_PATH"
+      - name: Install pinned browser QA tools
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/site-qa"
+          npm install --prefix "$qa" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.61.1 axe-core@4.12.1
+          "$qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+          echo "SITE_QA_ROOT=$qa" >> "$GITHUB_ENV"
+          echo "AXE_FILE=$qa/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
+      - name: Build and test release artifact
+        id: candidate
+        env:
+          RELEASE_MODE: ${{ inputs.mode || 'package' }}
+        run: |
+          set -euo pipefail
+          export VERCEL_GIT_COMMIT_SHA="$GITHUB_SHA"
+          bash scripts/release-candidate.sh "$RUNNER_TEMP/candidate" "$GITHUB_SHA" "$RELEASE_MODE"
+          echo "manifest=$(sha256sum "$RUNNER_TEMP/candidate/manifest.json" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          {
+            echo '### Tested release candidate'
+            echo '~~~json'
+            cat "$RUNNER_TEMP/candidate/manifest.json"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/candidate
+          if-no-files-found: error
+          retention-days: 14
 
-      - name: Install cosign
-        if: steps.plan.outputs.registry == 'true'
+  publish:
+    if: github.event_name == 'push' || (inputs.publish && !inputs.verify_access)
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Check protected environment switch
+        env:
+          RELEASE_ENABLED: ${{ vars.RELEASE_PIPELINE_ENABLED }}
+        run: test "$RELEASE_ENABLED" = true
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/candidate
+      - name: Recheck artifact, npm, tag and Registry
+        env:
+          MANIFEST_SHA: ${{ needs.candidate.outputs.manifest }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.mode || 'package' }}
+        run: node scripts/release-publish.mjs "$RUNNER_TEMP/candidate" preflight
+      - name: Verify Vercel project read access before publication
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: node scripts/release-verify-access.mjs
+      - name: Set up npm Trusted Publishing
+        if: github.event_name == 'push' || inputs.mode == 'package'
+        run: npm install -g --ignore-scripts npm@11.16.0
+      - name: Publish exact npm tarball and GitHub Release
+        if: github.event_name == 'push' || inputs.mode == 'package'
+        env:
+          RELEASE_ENABLED: ${{ vars.RELEASE_PIPELINE_ENABLED }}
+          MANIFEST_SHA: ${{ needs.candidate.outputs.manifest }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.mode || 'package' }}
+        run: node scripts/release-publish.mjs "$RUNNER_TEMP/candidate" npm
+      - name: Set up Registry verification
+        if: github.event_name == 'push' || inputs.mode == 'package'
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
-
-      - name: Download and verify mcp-publisher
-        if: steps.plan.outputs.registry == 'true'
+      - name: Verify and publish the MCP Registry entry
+        if: github.event_name == 'push' || inputs.mode == 'package'
+        env:
+          RELEASE_ENABLED: ${{ vars.RELEASE_PIPELINE_ENABLED }}
+          MANIFEST_SHA: ${{ needs.candidate.outputs.manifest }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.mode || 'package' }}
         run: |
           set -euo pipefail
           archive="mcp-publisher_linux_amd64.tar.gz"
-          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
-          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
-          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
-          cosign verify-blob \
-            --bundle "$archive.sigstore.json" \
-            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
-            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-            "$archive"
-          tar xzf "$archive" mcp-publisher
-          rm -f "$archive" "$archive.sigstore.json"
-
-      - name: Publish to the MCP Registry
-        if: steps.plan.outputs.registry == 'true'
+          publisher_version="v1.8.21"
+          publisher_dir="$RUNNER_TEMP/publisher"
+          mkdir "$publisher_dir"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/$publisher_version"
+          curl -fsSL --retry 3 --output "$publisher_dir/$archive" "$base_url/$archive"
+          curl -fsSL --retry 3 --output "$publisher_dir/$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob --bundle "$publisher_dir/$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$publisher_version" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$publisher_dir/$archive"
+          tar -xzf "$publisher_dir/$archive" -C "$publisher_dir" mcp-publisher
+          node scripts/release-publish.mjs "$RUNNER_TEMP/candidate" registry "$publisher_dir/mcp-publisher"
+      - name: Stage the approved website after npm and Registry
+        id: vercel
+        env:
+          RELEASE_ENABLED: ${{ vars.RELEASE_PIPELINE_ENABLED }}
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: node scripts/release-vercel.mjs "$RUNNER_TEMP/candidate" stage
+      - name: Promote and smoke tested production
+        env:
+          EXPECTED_DEPLOYMENT: ${{ steps.vercel.outputs.candidate }}
+          PRIOR_DEPLOYMENT: ${{ steps.vercel.outputs.prior }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          RELEASE_ENABLED: ${{ vars.RELEASE_PIPELINE_ENABLED }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-vercel.mjs "$RUNNER_TEMP/candidate" promote
+      - name: Verify released product across npm, GitHub, Registry and Vercel
+        if: github.event_name == 'push' || inputs.mode == 'package'
+        run: node scripts/product-sync.mjs verify-live "$RUNNER_TEMP/candidate/product-release.json"
+      - name: Sync public GitHub description
+        if: (github.event_name == 'push' || inputs.mode == 'package') && vars.RELEASE_SYNC_REPO_DESCRIPTION == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_REPO_ADMIN_TOKEN }}
         run: |
-          ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          description="$(node -p "require(process.env.RUNNER_TEMP + '/candidate/product-release.json').description")"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY" -f "description=$description" --silent
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.description')" = "$description"

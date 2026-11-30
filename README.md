@@ -13,7 +13,7 @@ Proof page, with a live bench: [mcp-lint-alpha.vercel.app](https://mcp-lint-alph
 
 MCP servers expose tool schemas consumed by **Claude**, **Cursor**, **Gemini**, **VS Code Copilot**, **Windsurf**, **Cline**, **OpenAI Agents SDK**, and **Continue.dev**. Each client has different JSON Schema support and quirks — a schema that works in Claude may silently break in Cursor or OpenAI. `mcp-lint` catches these issues before your users do.
 
-This repository is **1.0.4**. Install it with `npx mcp-lint@1.0.4`. npm `1.0.3` is the previous registry release. npm `1.0.1` and npm `1.0.2` were not published. Design notes: [PRODUCT.md](PRODUCT.md), [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [RELEASE.md](RELEASE.md). Those files describe the current code. They are not extra commands.
+See [the changelog](CHANGELOG.md) for release-specific features and [the release guide](RELEASE.md) for distribution details.
 
 ```
 $ npx mcp-lint check tools.json
@@ -30,6 +30,24 @@ Next: mcp-lint explain no-required-false
 ```
 
 ---
+
+<!-- mcp-lint-release:start -->
+
+**MCP-Lint 1.1.0** · `npx mcp-lint@1.1.0`
+
+- **Schema validation** — Check tool inputs and outputs for unsupported or invalid schema constructs.
+- **Client compatibility** — Scan with client-specific rule profiles and inspect the rule behind each finding.
+- **Recovery analysis** — Score saved error replies for missing next steps, unreachable tools, and timeout signals.
+- **Safe fixes** — Preview edits with fix --dry-run. Only rules marked safe are applied by the fixer.
+- **Regression checks** — Compare findings across saved snapshots and flag newly introduced errors.
+- **CI/CD integration** — Run the CLI or GitHub Action on a committed tool definition and use its exit status.
+- **Local reporting** — Export an audit report in JSON, Markdown, HTML, SARIF, or terminal format.
+- **Recovery assessments** — Inspect the evidence, retry safety, and suggested next step for a recorded tool failure.
+- **Recorded response validation** — Check saved tool call results against declared output schemas.
+
+See [the rule catalog](https://mcp-lint-alpha.vercel.app/rules/) and [the changelog](CHANGELOG.md).
+
+<!-- mcp-lint-release:end -->
 
 ## Installation
 
@@ -664,12 +682,16 @@ Use them directly in shell wrappers or CI gates.
 
 ---
 
+## Recovery and response validation
+
+The `responses` command validates saved MCP tool call responses against declared schemas. The Recovery scorer reports a verdict, supporting evidence, and a proposed next step for each saved failure. Its results describe the supplied records. Measuring recovery effectiveness requires a separate evaluation on representative tool calls and verified outcomes.
+
 ## `mcp-lint recover` — Can the agent get back up?
 
 Schema lint does not say what happens when a tool fails. `recover` reads the error text and checks four things an agent limited to MCP tools needs:
 
 - A credential or permission error names a tool on this server, such as `login`.
-- A rate limit or timeout names the call to repeat. "Wait and retry" is not enough.
+- Retry advice accounts for the recorded operation and the evidence about side effects. Timeouts can leave the execution state unknown.
 - The next step is not a terminal command, a config edit, or a web page.
 - The failure is not silent, and a hang is cut off at 15 seconds.
 
@@ -774,7 +796,7 @@ The repository includes `glama.json` and a production Dockerfile so MCP director
 
 ## Site
 
-The proof page is in `site/`. Version 1.0.4. It runs the same recovery scorer, schema linter, and preflight function as the CLI. The check bench uses the same error index, title collapse, and next step as the terminal. `catalog` lints the resources and prompts it listed.
+The proof page is in `site/` and displays the version it was built for. It runs the same recovery scorer, schema linter, and preflight function as the CLI. The check bench uses the same error index, title collapse, and next step as the terminal. `catalog` lints the resources and prompts it listed.
 
 ```bash
 npm run site

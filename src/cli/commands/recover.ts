@@ -55,7 +55,12 @@ export function registerRecoverCommand(program: Command): void {
         } else {
           if (!file) throw new Error('Specify a recovery file or use --server stdio -- <command>');
           const parsed = JSON.parse(await readFile(file, 'utf8')) as RecoveryFile;
-          report = scoreRecovery(samplesFromFile(parsed), { hangMs: parsed.hangMs ?? hangMs, tools: parsed.tools });
+          report = scoreRecovery(samplesFromFile(parsed), {
+            hangMs: parsed.hangMs ?? hangMs,
+            tools: parsed.tools,
+            agent: parsed.agent,
+            annotations: parsed.annotations,
+          });
         }
 
         const output = options.format === 'json'
@@ -86,17 +91,22 @@ function renderTerminal(report: RecoveryReport, skipped: string[], listed: strin
     lines.push(chalk.dim(`Listed ${listed.length} tool${listed.length === 1 ? '' : 's'}. No tool was called.`));
     lines.push('');
   }
-  if (report.findings.length === 0 && report.samples > 0) {
+  const assessed = new Map((report.assessments ?? []).map((a) => [a.sampleId, a]));
+  if (report.findings.length === 0 && report.samples > 0 && (report.verdicts?.recoverable ?? report.samples) === report.samples) {
     lines.push(chalk.green(`All ${report.samples} failure${report.samples === 1 ? '' : 's'} are recoverable.`));
-  } else if (report.findings.length > 0) {
+  } else if (report.findings.length > 0 || assessed.size > 0) {
     const grouped = new Map<string, typeof report.findings>();
     for (const item of report.findings) {
       const bucket = grouped.get(item.sampleId) ?? [];
       bucket.push(item);
       grouped.set(item.sampleId, bucket);
     }
+    for (const a of assessed.values()) {
+      if (!grouped.has(a.sampleId) && a.verdict !== 'recoverable') grouped.set(a.sampleId, []);
+    }
     for (const [sampleId, items] of grouped) {
-      lines.push(chalk.bold(sampleId));
+      const a = assessed.get(sampleId);
+      lines.push(chalk.bold(sampleId) + (a ? chalk.dim(`  ${a.verdict} · next: ${a.nextStep}${a.recoveryTool ? ` \`${a.recoveryTool}\`` : ''} · ${a.confidence} confidence`) : ''));
       for (const item of items) {
         const mark = item.severity === 'error' ? chalk.red('✖') : chalk.yellow('⚠');
         lines.push(`  ${mark} ${item.message}`);
@@ -112,6 +122,10 @@ function renderTerminal(report: RecoveryReport, skipped: string[], listed: strin
 
   const summary = `${report.errors} error${report.errors === 1 ? '' : 's'}, ${report.recoverable} recoverable of ${report.samples}, ${report.transient} transient, ${report.permanent} permanent`;
   lines.push(report.errors > 0 ? chalk.red(summary) : chalk.green(summary));
+  if (report.verdicts && report.samples > 0) {
+    const v = report.verdicts;
+    lines.push(chalk.dim(`Verdicts: ${v.recoverable} recoverable, ${v.needs_human} need a person, ${v.unrecoverable} unrecoverable, ${v.undetermined} undetermined. Heuristic, not a guarantee.`));
+  }
   lines.push('');
   return lines.join('\n');
 }

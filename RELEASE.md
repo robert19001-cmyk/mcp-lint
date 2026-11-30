@@ -18,22 +18,33 @@ Unreleased work stays under `## [Unreleased]` in `CHANGELOG.md`. Do not bump `pa
 - No new client claim without a rule test
 - Site copy matches the version if the release changes the proof page
 
-## Publish order (automated)
+## Protected release workflow
 
-Releases are published by `.github/workflows/release.yml` on every push to `main`:
+A release candidate commits its synchronized version, changelog, README and approved
+`release-facts.json` together. Prepare the version in a dedicated release branch
+with `node scripts/prepare-version.mjs --apply`. The audit is the source of release
+facts. The candidate build verifies CI for the exact `main` commit, tests the site
+in a browser, audits dependencies, scans tracked files and artifacts for secrets, and
+produces a manifest covering the npm tarball, Registry metadata and site artifact.
 
-1. Bump with `npm version patch|minor|major`. The `version` script copies the version into `server.json`.
-2. Move the `## [Unreleased]` notes in `CHANGELOG.md` under `## [<version>] — <date>`.
-3. Push or merge to `main`. When `package.json` has a version that npm does not have yet, the workflow:
-   - runs build, tests, `--version` smoke and `npm pack --dry-run`,
-   - publishes to npm with Trusted Publishing (OIDC) and provenance, no token stored,
-   - creates tag `v<version>` and a GitHub Release with the CHANGELOG section,
-   - publishes `server.json` to the MCP Registry with `mcp-publisher login github-oidc`.
-4. If the version is already on npm, nothing is published. A missing tag, GitHub Release, or MCP Registry entry for that version is filled in.
-5. The site rebuilds by itself: Vercel (Git integration) and GitHub Pages (`site.yml`) build from `main`. The page should read its version from the build (`VITE_MCP_LINT_VERSION`), not from hard-coded text.
-6. The VS Code extension and Docker image stay unpublished unless the maintainer asks.
+Use the `Release` workflow with the selected full `main` SHA and `publish=false`
+to build and check without publishing. A separate dispatch with
+`verify_access=true` and `publish=false` checks Vercel project access from the
+protected `release` environment with a read-only request.
 
-One-time setup: npm Trusted Publisher for `robert19001-cmyk/mcp-lint`, workflow `release.yml`. A `NPM_TOKEN` secret is only a fallback.
+Publication from a dispatch with `publish=true` or a release-facts change on
+`main` requires `RELEASE_PIPELINE_ENABLED=true` in the protected environment.
+Package releases publish the tested tarball through npm Trusted Publishing,
+verify the GitHub Release, publish the MCP Registry entry using GitHub OIDC, and
+then stage, verify and promote the Vercel artifact. Vercel promotion requires
+the tested digest and the current `main` SHA. Reconcile npm, GitHub, Registry
+and Vercel before retrying a partially completed release.
+
+Configure npm Trusted Publishing for `robert19001-cmyk/mcp-lint`, workflow
+`release.yml`, environment `release`. The environment also needs the Vercel
+project and team IDs and the appropriate protected Vercel credential. Before
+a public push, verify that Git-triggered site deployment cannot bypass this
+workflow. VS Code and Docker publishing are separate.
 
 ## Compatibility
 

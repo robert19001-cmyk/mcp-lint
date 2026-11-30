@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP schema validation playground · MCP-Lint</title>
+  <meta name="description" content="Check a saved MCP tool schema with the actual lint engine and inspect the rules it fires. Your JSON stays in this browser.">
+  <meta name="theme-color" content="#f7f9fd">
+  <link rel="canonical" href="https://mcp-lint-alpha.vercel.app/playground/">
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MCP-Lint">
+  <meta property="og:title" content="MCP schema validation playground · MCP-Lint">
+  <meta property="og:description" content="Check a saved MCP tool schema with the actual lint engine and inspect the rules it fires. Your JSON stays in this browser.">
+  <meta property="og:url" content="https://mcp-lint-alpha.vercel.app/playground/">
+  <meta property="og:image" content="https://mcp-lint-alpha.vercel.app/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="%BASE_URL%playground/" aria-current="page">Playground</a>
+        <a href="%BASE_URL%recovery/">Recovery</a>
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%research/">Research</a>
+      </nav>
+      <a class="header-github" href="https://github.com/robert19001-cmyk/mcp-lint">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="wrap lab-page" id="content" tabindex="-1">
+    <header class="page-intro"><p class="section-note">JSON tool schemas</p><h1>Schema playground</h1><p>Check a saved MCP tool schema with the actual lint engine and inspect the rules it fires. Your JSON stays in this browser.</p></header>
+    <div id="playground-app"></div>
+    <noscript><p class="noscript-note">Enable JavaScript for the editor, or use the CLI quick start.</p></noscript>
+    <nav class="related-pages" aria-label="Related resources"><a href="%BASE_URL%docs/#quick-start">CLI quick start</a><a href="%BASE_URL%rules/">Browse lint rules</a><a href="%BASE_URL%examples/tools.json" download>Download the example JSON</a></nav>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%rules/">Rules</a>
+        <a href="%BASE_URL%research/">Research</a>
+        <a href="%BASE_URL%changelog/">Changelog</a>
+        <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/main/LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

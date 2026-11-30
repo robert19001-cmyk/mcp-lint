@@ -10,6 +10,11 @@ export interface ProbeTool {
   inputSchema?: {
     required?: unknown;
   };
+  annotations?: {
+    readOnlyHint?: boolean;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+  };
 }
 
 export interface ProbeCallResult {
@@ -99,7 +104,13 @@ export async function probeClient(
   }
 
   return {
-    report: scoreRecovery(samples, { hangMs, tools }),
+    report: scoreRecovery(samples, {
+      hangMs,
+      tools,
+      annotations: Object.fromEntries(
+        listed.tools.filter((tool) => tool.annotations).map((tool) => [tool.name, tool.annotations!]),
+      ),
+    }),
     samples,
     skipped,
     listed: tools,

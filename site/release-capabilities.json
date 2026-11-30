@@ -1,0 +1,52 @@
+{
+  "verifiedVersion": "1.0.4",
+  "capabilities": [
+    {
+      "id": "schema",
+      "title": "Schema validation",
+      "text": "Check tool inputs and outputs for unsupported or invalid schema constructs."
+    },
+    {
+      "id": "compatibility",
+      "title": "Client compatibility",
+      "text": "Scan with client-specific rule profiles and inspect the rule behind each finding."
+    },
+    {
+      "id": "recovery",
+      "title": "Recovery analysis",
+      "text": "Score saved error replies for missing next steps, unreachable tools, and timeout signals."
+    },
+    {
+      "id": "fixes",
+      "title": "Safe fixes",
+      "text": "Preview edits with fix --dry-run. Only rules marked safe are applied by the fixer."
+    },
+    {
+      "id": "regressions",
+      "title": "Regression checks",
+      "text": "Compare findings across saved snapshots and flag newly introduced errors."
+    },
+    {
+      "id": "ci",
+      "title": "CI/CD integration",
+      "text": "Run the CLI or GitHub Action on a committed tool definition and use its exit status."
+    },
+    {
+      "id": "reporting",
+      "title": "Local reporting",
+      "text": "Export an audit report in JSON, Markdown, HTML, SARIF, or terminal format."
+    },
+    {
+      "id": "recovery-v2",
+      "title": "Recovery assessments",
+      "text": "Inspect the evidence, retry safety, and suggested next step for a recorded tool failure.",
+      "since": "1.1.0"
+    },
+    {
+      "id": "response-validation",
+      "title": "Recorded response validation",
+      "text": "Check saved tool call results against declared output schemas.",
+      "since": "1.1.0"
+    }
+  ]
+}

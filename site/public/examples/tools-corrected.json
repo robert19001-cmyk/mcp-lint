@@ -1,0 +1,19 @@
+[
+  {
+    "name": "lookup_book",
+    "title": "Look up book",
+    "description": "Find a book in the example library.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string",
+          "title": "Query",
+          "description": "Title or author to find."
+        }
+      },
+      "required": ["query"]
+    }
+  }
+]

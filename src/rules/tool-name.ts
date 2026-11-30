@@ -5,8 +5,10 @@ const CLIENTS: ClientId[] = [
   'claude', 'cursor', 'gemini', 'vscode', 'windsurf', 'cline', 'openai', 'continue',
 ];
 
-// OpenAI and Azure: ^[A-Za-z0-9_-]{1,64}$
+// MCP spec 2025-11-25 and 2026-07-28: names SHOULD be 1-128 chars of A-Z a-z 0-9 _ - .
+// Anthropic API: ^[a-zA-Z0-9_-]{1,128}$ (no dot). OpenAI: 64 characters, no dot.
 // Gemini also requires the first character to be a letter or underscore.
+const SPEC_NAME = /^[A-Za-z0-9_.-]{1,128}$/;
 const SAFE_NAME = /^[A-Za-z0-9_-]{1,64}$/;
 const LEADING_DIGIT = /^[0-9]/;
 
@@ -42,8 +44,8 @@ export function serverCollisionDiagnostics(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, servers]) => ({
       ruleId: 'tool-name/server-collision',
-      severity: 'error' as const,
-      message: `Tool "${name}" is exposed by ${servers.join(', ')}. A client cannot tell which server owns the call.`,
+      severity: 'warning' as const,
+      message: `Tool "${name}" is exposed by ${servers.join(', ')}. Hosts that do not prefix tool names with the server cannot tell which server owns the call.`,
       toolName: name,
       path: 'name',
       clients: CLIENTS,
@@ -69,7 +71,7 @@ export const toolNameDuplicate: Rule = {
 
 export const toolNameServerCollision: Rule = {
   id: 'tool-name/server-collision',
-  severity: 'error',
+  severity: 'warning',
   description: 'The same tool name must not be exposed by two installed servers.',
   fixClass: 'manual',
   clients: CLIENTS,
@@ -99,14 +101,30 @@ export const toolNameClientSafe: Rule = {
 
   check(tool: MCPTool, _context: RuleContext): Diagnostic[] {
     const name = tool.name ?? '';
-    if (!SAFE_NAME.test(name)) {
+    if (!SPEC_NAME.test(name)) {
       return [{
         ruleId: 'tool-name/client-safe',
         severity: 'error',
-        message: `Tool name "${name}" is not safe across clients. Use 1–64 characters: letters, digits, underscore, or hyphen.`,
+        message: `Tool name "${name}" breaks the MCP naming rule (1–128 characters: letters, digits, underscore, hyphen, dot), and the Anthropic API rejects it. Use 1–64 characters: letters, digits, underscore, or hyphen.`,
         toolName: name || '(unnamed)',
         path: 'name',
         clients: ['claude', 'openai', 'gemini'],
+      }];
+    }
+
+    if (!SAFE_NAME.test(name)) {
+      const dotted = name.includes('.');
+      const clients: ClientId[] = dotted ? ['claude', 'openai'] : ['openai'];
+      const reason = dotted
+        ? 'The MCP spec allows a dot, but the Anthropic and OpenAI APIs reject it when a host passes the name unchanged.'
+        : `The MCP spec allows up to 128 characters, but OpenAI function names stop at 64 (this one has ${name.length}).`;
+      return [{
+        ruleId: 'tool-name/client-safe',
+        severity: 'warning',
+        message: `Tool name "${name}" is valid MCP but not safe across clients. ${reason}`,
+        toolName: name,
+        path: 'name',
+        clients,
       }];
     }
 

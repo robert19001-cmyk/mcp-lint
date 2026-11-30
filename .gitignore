@@ -5,3 +5,7 @@ coverage/
 .worktrees/
 .vercel/
 .vercel
+
+# Generated from the verified release manifest.
+/site/public/release.json
+/site/public/release-notes.md

@@ -2,11 +2,33 @@ import type { Command } from 'commander';
 import { allRules } from '../../rules/index.js';
 import type { Rule } from '../../core/rule.js';
 import chalk from 'chalk';
+import { RESPONSE_RULES } from '../../responses/validate.js';
+
+export function renderResponseRule(id: string, rule: { severity: string; category: string; description: string }): string {
+  return [
+    '',
+    chalk.bold(`Rule: ${chalk.cyan(id)}`),
+    `Severity:  ${rule.severity === 'error' ? chalk.red(rule.severity) : chalk.yellow(rule.severity)}`,
+    `Applies:   recorded tools/call results (mcp-lint responses)`,
+    `Evidence:  ${rule.category === 'spec' ? 'MCP spec 2025-11-25 / 2026-07-28, server/tools' : 'quality heuristic'}`,
+    '',
+    chalk.bold('Description'),
+    rule.description,
+    '',
+  ].join('\n');
+}
 
 const FIX_DETAIL = {
   safe: 'mcp-lint fix writes this.',
   review: 'mcp-lint fix lists this and does not write it.',
   manual: 'You edit this yourself. mcp-lint fix does not write it.',
+} as const;
+
+const EVIDENCE_LABEL = {
+  spec: 'spec violation (MCP or JSON Schema 2020-12)',
+  client: 'documented client limit',
+  heuristic: 'quality heuristic',
+  unverified: 'unverified client claim',
 } as const;
 
 export function renderExplain(rule: Rule): string {
@@ -49,6 +71,19 @@ export function renderExplain(rule: Rule): string {
     lines.push(chalk.dim('No additional documentation available for this rule.'));
   }
 
+  if (rule.evidence) {
+    const e = rule.evidence;
+    lines.push('');
+    lines.push(chalk.bold('Evidence'));
+    lines.push(`Category:   ${EVIDENCE_LABEL[e.category]}`);
+    lines.push(`Confidence: ${e.confidence}`);
+    if (e.specVersion) lines.push(`Spec:       MCP ${e.specVersion}`);
+    if (e.client) lines.push(`Client:     ${e.client}`);
+    lines.push(`Verified:   ${e.verifiedAt}`);
+    lines.push(e.basis);
+    for (const source of e.sources) lines.push(chalk.dim(`  ${source}`));
+  }
+
   lines.push('');
   return lines.join('\n');
 }
@@ -62,6 +97,11 @@ export function registerExplainCommand(program: Command): void {
       if (!options.color) chalk.level = 0;
 
       const rule = allRules.find((r) => r.id === ruleId);
+      const response = (RESPONSE_RULES as Record<string, (typeof RESPONSE_RULES)[keyof typeof RESPONSE_RULES]>)[ruleId];
+      if (!rule && response) {
+        process.stdout.write(renderResponseRule(ruleId, response));
+        return;
+      }
 
       if (!rule) {
         const available = allRules.map((r) => `  ${r.id}`).join('\n');

@@ -40,8 +40,8 @@ function detectCycle(
 
 export const noRecursiveRefs: Rule = {
   id: 'no-recursive-refs',
-  severity: 'error',
-  description: 'Circular $ref causes infinite loops or crashes in most MCP clients.',
+  severity: 'warning',
+  description: 'Circular $ref is valid JSON Schema but unsupported in Anthropic strict tool use and reported to break some tool listings.',
   clients: ['claude', 'cursor', 'gemini', 'vscode'],
 
   check(tool: MCPTool, _context: RuleContext): Diagnostic[] {
@@ -55,8 +55,8 @@ export const noRecursiveRefs: Rule = {
     if (detectCycle(schema, allDefs, new Set())) {
       return [{
         ruleId: 'no-recursive-refs',
-        severity: 'error',
-        message: `Tool "${tool.name}" schema contains a circular $ref that could cause infinite loops or crashes in MCP clients.`,
+        severity: 'warning',
+        message: `Tool "${tool.name}" schema contains a circular $ref. It is valid JSON Schema, but Anthropic strict tool use does not support recursion and some clients fail to list such tools.`,
         toolName: tool.name,
         path: 'inputSchema',
         clients: ['claude', 'cursor', 'gemini', 'vscode'],
@@ -68,7 +68,7 @@ export const noRecursiveRefs: Rule = {
       if (detectCycle(def, allDefs, new Set([defName]))) {
         return [{
           ruleId: 'no-recursive-refs',
-          severity: 'error',
+          severity: 'warning',
           message: `Definition "$defs.${defName}" in tool "${tool.name}" contains a circular $ref.`,
           toolName: tool.name,
           path: `inputSchema.$defs.${defName}`,

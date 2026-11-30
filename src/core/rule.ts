@@ -1,6 +1,7 @@
 import type { Severity } from './severity.js';
 export type { Severity } from './severity.js';
 import type { Diagnostic, FixClass } from './diagnostic.js';
+import type { RuleEvidence } from '../rules/evidence.js';
 
 export type ClientId =
   | 'claude' | 'cursor' | 'gemini' | 'vscode'
@@ -81,5 +82,7 @@ export interface Rule {
   fixClass?: FixClass;
   clients: ClientId[];
   docs?: RuleDocs;
+  /** Where the rule comes from and how sure we are. mcp-lint metadata, not part of the MCP standard. */
+  evidence?: RuleEvidence;
   check: (tool: MCPTool, context: RuleContext) => Diagnostic[];
 }

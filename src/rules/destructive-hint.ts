@@ -33,21 +33,21 @@ export const destructiveUnmarked: Rule = {
     if (tool.annotations?.destructiveHint === false) {
       return [diagnostic(
         tool,
-        'error',
-        `Tool "${tool.name}" looks destructive but annotations.destructiveHint is false.`,
+        'warning',
+        `Tool "${tool.name}" looks destructive but annotations.destructiveHint is false. Check the hint; the name match is a heuristic.`,
       )];
     }
     return [diagnostic(
       tool,
-      'warning',
-      `Tool "${tool.name}" looks destructive and has no annotations.destructiveHint.`,
+      'info',
+      `Tool "${tool.name}" looks destructive and has no annotations.destructiveHint. The spec default is true, so clients already treat it as destructive; set it explicitly to document intent.`,
     )];
   },
 };
 
 export const readonlyConflict: Rule = {
   id: 'annotations/readonly-conflict',
-  severity: 'error',
+  severity: 'warning',
   description: 'A tool marked readOnlyHint must not be named like a delete, send, payment, or deploy.',
   clients: CLIENTS,
   docs: {
@@ -68,8 +68,8 @@ export const readonlyConflict: Rule = {
     if (tool.annotations?.readOnlyHint !== true || !isDestructive(tool)) return [];
     return [{
       ruleId: 'annotations/readonly-conflict',
-      severity: 'error',
-      message: `Tool "${tool.name}" is marked read-only but its name is destructive.`,
+      severity: 'warning',
+      message: `Tool "${tool.name}" is marked read-only but its name looks destructive. Check that the call really changes nothing.`,
       toolName: tool.name,
       path: 'annotations.readOnlyHint',
       clients: CLIENTS,
@@ -85,7 +85,7 @@ function isDestructive(tool: MCPTool): boolean {
   return DESTRUCTIVE.test(words);
 }
 
-function diagnostic(tool: MCPTool, severity: 'error' | 'warning', message: string): Diagnostic {
+function diagnostic(tool: MCPTool, severity: 'error' | 'warning' | 'info', message: string): Diagnostic {
   return {
     ruleId: 'annotations/destructive-unmarked',
     severity,

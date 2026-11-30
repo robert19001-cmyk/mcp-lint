@@ -11,6 +11,7 @@ import { registerRecoverCommand } from './cli/commands/recover.js';
 import { registerSnapshotCommand } from './cli/commands/snapshot.js';
 import { registerReportCommand } from './cli/commands/report.js';
 import { registerCatalogCommand } from './cli/commands/catalog.js';
+import { registerResponsesCommand } from './cli/commands/responses.js';
 import { VERSION } from './version.js';
 
 const program = new Command();
@@ -31,5 +32,6 @@ registerRecoverCommand(program);
 registerSnapshotCommand(program);
 registerReportCommand(program);
 registerCatalogCommand(program);
+registerResponsesCommand(program);
 
 program.parse();

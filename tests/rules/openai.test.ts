@@ -23,7 +23,8 @@ describe('openai/no-additional-properties', () => {
     const diagnostics = openaiNoAdditionalProperties.check(tool, ctx);
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].ruleId).toBe('openai/no-additional-properties');
-    expect(diagnostics[0].severity).toBe('error');
+    // Changed in 1.1: strict mode is opt-in (Agents SDK convert_schemas_to_strict=False), so a warning.
+    expect(diagnostics[0].severity).toBe('warning');
     expect(diagnostics[0].clients).toEqual(['openai']);
     expect(diagnostics[0].fix).toBeDefined();
   });
@@ -50,13 +51,20 @@ describe('openai/strict-types', () => {
     expect(openaiStrictTypes.check(tool, ctx)).toHaveLength(0);
   });
 
-  it('detects integer type (not allowed in OpenAI strict)', () => {
+  // Changed in 1.1: OpenAI Structured Outputs documents `integer` as supported.
+  // 1.0.4 flagged it. The rule now flags only names that are not JSON Schema types.
+  it('accepts integer (regression: 1.0.4 flagged it)', () => {
+    const tool = makeTool({ type: 'object', properties: { count: { type: 'integer' } } });
+    expect(openaiStrictTypes.check(tool, ctx)).toHaveLength(0);
+  });
+
+  it('detects a type name that is not a JSON Schema type', () => {
     const tool = makeTool({
       type: 'object',
-      properties: { count: { type: 'integer' } },
+      properties: { count: { type: 'int' }, both: { type: ['string', 'float'] } },
     });
     const diagnostics = openaiStrictTypes.check(tool, ctx);
-    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics).toHaveLength(2);
     expect(diagnostics[0].ruleId).toBe('openai/strict-types');
     expect(diagnostics[0].severity).toBe('error');
   });
@@ -64,5 +72,39 @@ describe('openai/strict-types', () => {
   it('returns no diagnostics when no properties', () => {
     const tool = makeTool({ type: 'object' });
     expect(openaiStrictTypes.check(tool, ctx)).toHaveLength(0);
+  });
+});
+
+describe('openai/no-additional-properties nested objects (regression: 1.0.4 checked only the root)', () => {
+  it('flags a nested object without additionalProperties: false', () => {
+    const tool = makeTool({
+      type: 'object',
+      additionalProperties: false,
+      properties: { address: { type: 'object', properties: { city: { type: 'string' } } } },
+    });
+    const diagnostics = openaiNoAdditionalProperties.check(tool, ctx);
+    expect(diagnostics.map((d) => d.path)).toEqual(['inputSchema.properties.address']);
+  });
+
+  it('flags objects inside arrays and anyOf', () => {
+    const tool = makeTool({
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        rows: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } } } },
+        target: { anyOf: [{ type: 'object', properties: {}, additionalProperties: false }, { type: 'null' }] },
+      },
+    });
+    const diagnostics = openaiNoAdditionalProperties.check(tool, ctx);
+    expect(diagnostics.map((d) => d.path)).toEqual(['inputSchema.properties.rows.items']);
+  });
+
+  it('is clean when every object closes its properties', () => {
+    const tool = makeTool({
+      type: 'object',
+      additionalProperties: false,
+      properties: { address: { type: 'object', properties: { city: { type: 'string' } }, additionalProperties: false } },
+    });
+    expect(openaiNoAdditionalProperties.check(tool, ctx)).toHaveLength(0);
   });
 });

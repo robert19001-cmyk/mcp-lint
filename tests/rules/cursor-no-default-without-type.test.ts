@@ -32,7 +32,8 @@ describe('cursor/no-default-without-type', () => {
     const diagnostics = cursorNoDefaultWithoutType.check(tool, ctx);
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].ruleId).toBe('cursor/no-default-without-type');
-    expect(diagnostics[0].severity).toBe('error');
+    // Changed in 1.1 (docs/engineering/IMPLEMENTATION-STATUS.md): no primary source for a hard failure, so a warning.
+    expect(diagnostics[0].severity).toBe('warning');
     expect(diagnostics[0].clients).toEqual(['cursor']);
   });
 
@@ -58,5 +59,17 @@ describe('cursor/no-default-without-type', () => {
     const tool = makeTool({ default: null });
     const [diag] = cursorNoDefaultWithoutType.check(tool, ctx);
     expect(diag.fix).toBeUndefined();
+  });
+});
+
+describe('cursor/no-default-without-type false positives (regression from 1.0.4)', () => {
+  it.each([
+    ['anyOf', { anyOf: [{ type: 'integer' }, { type: 'null' }], default: null }],
+    ['$ref', { $ref: '#/$defs/Mode', default: 'fast' }],
+    ['enum', { enum: ['a', 'b'], default: 'a' }],
+    ['const', { const: 'x', default: 'x' }],
+  ])('does not flag a default constrained by %s', (_label, prop) => {
+    const tool = { name: 't', description: 'T', inputSchema: { type: 'object', properties: { p: prop } } } as any;
+    expect(cursorNoDefaultWithoutType.check(tool, { config: {} })).toEqual([]);
   });
 });
