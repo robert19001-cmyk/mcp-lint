@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
+import {
+  fetchReleaseJson, ReleaseReadExhausted, retryReleaseRead, TemporaryReleaseReadError,
+} from './release-retry.mjs';
 
 const [path, stage, publisher] = process.argv.slice(2);
 const repository = 'robert19001-cmyk/mcp-lint';
@@ -13,6 +15,8 @@ const npmUrl = 'https://registry.npmjs.org/mcp-lint';
 const githubUrl = 'https://api.github.com/repos/' + repository;
 const directory = resolve(path);
 const g = process.env;
+const resumeOnly = g.RELEASE_RESUME_ONLY === 'true' || Number(g.GITHUB_RUN_ATTEMPT ?? '1') > 1;
+const visibilityBudgetMs = 8 * 60_000;
 
 assert.ok(['preflight', 'npm', 'registry'].includes(stage));
 assert.equal(g.GITHUB_ACTIONS, 'true');
@@ -59,44 +63,54 @@ const gitHeaders = {
   Accept: 'application/vnd.github+json',
 };
 
-async function get(url, { allowMissing = false, headers } = {}) {
-  const response = await fetch(url, {
-    headers: { ...headers, 'Cache-Control': 'no-cache' },
-    redirect: 'error',
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (allowMissing && response.status === 404) return null;
-  assert.ok(response.ok, new URL(url).hostname + ' GET HTTP ' + response.status);
-  return response.json();
-}
-
-function getGit(route, allowMissing = false) {
+function getGit(route, timeoutMs, allowMissing = false) {
   assert.ok(g.GH_TOKEN, 'GitHub token missing');
-  return get(githubUrl + route, { allowMissing, headers: gitHeaders });
+  return fetchReleaseJson(githubUrl + route, { allowMissing, headers: gitHeaders, timeoutMs });
 }
 
-async function gitTagTarget() {
-  const ref = await getGit('/git/ref/tags/' + tag, true);
+async function gitTagTarget(timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  const ref = await getGit('/git/ref/tags/' + tag, timeoutMs, true);
   if (!ref) return null;
   const { object } = ref;
   if (object.type === 'commit') return object.sha;
   assert.equal(object.type, 'tag');
-  const annotated = await getGit('/git/tags/' + object.sha);
+  const remaining = deadline - Date.now();
+  if (remaining < 1) throw new TemporaryReleaseReadError('GitHub tag read timed out');
+  const annotated = await getGit('/git/tags/' + object.sha, remaining, true);
+  if (!annotated) throw new TemporaryReleaseReadError('GitHub annotated tag is not visible yet');
   assert.equal(annotated.object.type, 'commit');
   return annotated.object.sha;
 }
 
-async function waitFor(check, description) {
-  for (let attempt = 0; attempt < 24; attempt++) {
-    const data = await check();
-    if (data) return data;
-    await delay(5_000);
-  }
-  throw new Error(description + ' does not resolve after propagation window');
+function waitFor(check, description) {
+  return retryReleaseRead(check, description, {
+    waitForVisibility: true,
+    budgetMs: visibilityBudgetMs,
+    onRetry: ({ wait, reason }) => console.log(description + ': ' + reason + '; read again in ' +
+      Math.ceil(wait / 1_000) + 's'),
+  });
+}
+
+async function verifyMain() {
+  const head = await retryReleaseRead(
+    timeoutMs => getGit('/git/ref/heads/main', timeoutMs), 'GitHub main');
+  assert.equal(head.object.sha, commit, 'Main advanced after candidate selection');
 }
 
 function exec(command, args, cwd = directory) {
-  execFileSync(command, args, { cwd, stdio: 'inherit' });
+  execFileSync(command, args, { cwd, stdio: 'inherit', timeout: 120_000 });
+}
+
+function submit(label, command, args) {
+  try {
+    exec(command, args);
+    return true;
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'EACCES') throw error;
+    report(label + ' did not return success; checking the platform before continuing.');
+    return false;
+  }
 }
 
 function verifyNpm(record) {
@@ -117,12 +131,28 @@ function compareVersions(left, right) {
   return 0;
 }
 
-function getNpm() {
-  return get(npmUrl + '/' + version, { allowMissing: true });
+function getNpm(timeoutMs) {
+  return fetchReleaseJson(npmUrl + '/' + version, { allowMissing: true, timeoutMs });
 }
 
-async function verifyRegistry() {
-  const record = await get(registryUrl, { allowMissing: true });
+function getLatestNpm(timeoutMs) {
+  return fetchReleaseJson(npmUrl + '/latest', { timeoutMs });
+}
+
+async function waitForNpm() {
+  return waitFor(async timeoutMs => {
+    const [record, latest] = await Promise.all([getNpm(timeoutMs), getLatestNpm(timeoutMs)]);
+    assert.match(latest.version, /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
+    assert.ok(compareVersions(version, latest.version) >= 0, 'Candidate is older than npm latest');
+    const published = verifyNpm(record);
+    const url = published?.dist.attestations?.url;
+    if (url != null) assert.equal(new URL(url).origin, 'https://registry.npmjs.org', 'Unexpected npm provenance origin');
+    return url != null && latest.version === version ? published : null;
+  }, 'npm ' + version + ' metadata, latest and provenance');
+}
+
+async function verifyRegistry(timeoutMs) {
+  const record = await fetchReleaseJson(registryUrl, { allowMissing: true, timeoutMs });
   if (!record) return null;
   for (const field of ['name', 'version', 'description', 'websiteUrl']) {
     assert.equal(record.server[field], server[field], 'Registry ' + field + ' mismatch');
@@ -135,74 +165,120 @@ async function verifyRegistry() {
   return record;
 }
 
-const [head, latest, npm] = await Promise.all([
-  getGit('/git/ref/heads/main'),
-  get(npmUrl + '/latest'),
-  getNpm(),
-]);
-assert.equal(head.object.sha, commit, 'Main advanced after candidate selection');
-assert.match(latest.version, /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
-
-if (mode === 'site-only') {
-  assert.equal(stage, 'preflight');
-  assert.equal(latest.version, version, 'Site must match npm latest');
-  assert.ok(verifyNpm(npm), 'Matching package version is missing from npm');
-  assert.ok(await verifyRegistry(), 'Matching Registry version is missing');
-  report('Site candidate matches public npm and MCP Registry ' + version);
-} else {
-  const [existingTag, release, registry] = await Promise.all([
-    gitTagTarget(),
-    getGit('/releases/tags/' + tag, true),
-    verifyRegistry(),
+async function githubReleaseState(timeoutMs) {
+  const [target, release] = await Promise.all([
+    gitTagTarget(timeoutMs),
+    getGit('/releases/tags/' + tag, timeoutMs, true),
   ]);
-  const existing = verifyNpm(npm);
-  assert.ok(compareVersions(version, latest.version) >= 0, 'Candidate is older than npm latest');
-  if (existingTag) assert.equal(existingTag, commit, 'Version tag already points to another commit');
+  if (target) assert.equal(target, commit, 'Version tag already points to another commit');
   if (release) {
     assert.equal(release.tag_name, tag);
     assert.equal(release.draft, false);
     assert.ok(release.body?.includes(releaseLine), 'GitHub Release belongs to another candidate');
-    assert.ok(existingTag && existing, 'GitHub Release exists without matching tag and npm artifact');
+    if (!target) throw new TemporaryReleaseReadError('GitHub Release tag is not visible yet');
   }
-  if (registry) assert.ok(existing, 'Registry entry exists without matching npm artifact');
+  return { target, release };
+}
 
+function verifyManifestAsset(release) {
+  const asset = release?.assets.find(item => item.name === 'manifest.json');
+  if (asset?.digest != null) assert.equal(asset.digest, 'sha256:' + g.MANIFEST_SHA,
+    'GitHub Release manifest belongs to another candidate');
+  return asset;
+}
+
+async function publishGitHub() {
+  const state = await retryReleaseRead(githubReleaseState, 'GitHub tag and Release');
+  verifyManifestAsset(state.release);
+  if (!state.release) {
+    const notes = join(directory, 'github-release-notes.md');
+    writeFileSync(notes, read('release-notes.md').toString() + '\n\n' + releaseLine +
+      '\n\nnpm: https://www.npmjs.com/package/mcp-lint/v/' + version + '\n');
+    const tagArgs = state.target ? ['--verify-tag'] : ['--target', commit];
+    await verifyMain();
+    submit('GitHub Release creation', 'gh',
+      ['release', 'create', tag, '--repo', repository, '--title', tag, '--notes-file', notes, ...tagArgs]);
+  }
+  const current = await waitFor(async timeoutMs => (await githubReleaseState(timeoutMs)).release,
+    'GitHub Release tag and notes');
+  const asset = verifyManifestAsset(current);
+  if (!asset) {
+    await verifyMain();
+    submit('GitHub Release manifest upload', 'gh',
+      ['release', 'upload', tag, join(directory, 'manifest.json'), '--repo', repository]);
+  }
+  await waitFor(async timeoutMs => {
+    const { release } = await githubReleaseState(timeoutMs);
+    const verifiedAsset = verifyManifestAsset(release);
+    return verifiedAsset?.digest ? verifiedAsset : null;
+  }, 'GitHub Release manifest digest');
+  report('Git tag and GitHub Release ' + tag + ' verified');
+}
+
+async function main() {
+  await verifyMain();
+  const [latest, initialNpm, state, registry] = await Promise.all([
+    retryReleaseRead(getLatestNpm, 'npm latest'),
+    retryReleaseRead(getNpm, 'npm candidate version'),
+    retryReleaseRead(githubReleaseState, 'GitHub tag and Release'),
+    retryReleaseRead(verifyRegistry, 'MCP Registry candidate'),
+  ]);
+  assert.match(latest.version, /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
+  const existing = verifyNpm(initialNpm);
+
+  if (mode === 'site-only') {
+    assert.equal(stage, 'preflight');
+    assert.equal(latest.version, version, 'Site must match npm latest');
+    assert.ok(existing, 'Matching package version is missing from npm');
+    assert.ok(registry, 'Matching Registry version is missing');
+    report('Site candidate matches public npm and MCP Registry ' + version);
+    return;
+  }
+
+  assert.ok(compareVersions(version, latest.version) >= 0, 'Candidate is older than npm latest');
+  verifyManifestAsset(state.release);
+  const subsequentState = Boolean(existing || state.target || state.release || registry || latest.version === version);
   if (stage === 'preflight') {
     report('Verified release state for ' + version + ' at ' + commit);
   }
 
   if (stage === 'npm') {
-    if (!existing) exec('npm', ['publish', join(directory, 'package.tgz'), '--access', 'public', '--ignore-scripts',
-      '--provenance', '--registry', 'https://registry.npmjs.org/']);
-    const available = await waitFor(async () => verifyNpm(await getNpm()), 'npm ' + version);
-    assert.ok(available.dist.attestations?.url, 'npm provenance missing');
+    if (!resumeOnly && !subsequentState) {
+      await verifyMain();
+      if (submit('npm publication', 'npm', ['publish', join(directory, 'package.tgz'), '--access', 'public',
+        '--ignore-scripts', '--provenance', '--registry', 'https://registry.npmjs.org/'])) {
+        report('npm accepted ' + version + '; waiting for registry visibility');
+      }
+    } else {
+      report('Resuming ' + version + ' with npm writes disabled for this run');
+    }
+    await waitForNpm();
     report('npm ' + version + ' verified against the candidate SHA-512');
-    const releaseNotes = join(directory, 'github-release-notes.md');
-    if (!release) {
-      writeFileSync(releaseNotes, read('release-notes.md').toString() + '\n\n' + releaseLine +
-        '\n\nnpm: https://www.npmjs.com/package/mcp-lint/v/' + version + '\n');
-      const tagArgs = existingTag ? ['--verify-tag'] : ['--target', commit];
-      exec('gh', ['release', 'create', tag, '--repo', repository, '--title', tag, '--notes-file', releaseNotes, ...tagArgs]);
-    }
-    assert.equal(await gitTagTarget(), commit);
-    const current = await getGit('/releases/tags/' + tag);
-    assert.ok(current.body?.includes(releaseLine));
-    const manifestAsset = current.assets.find((asset) => asset.name === 'manifest.json');
-    if (!manifestAsset) {
-      exec('gh', ['release', 'upload', tag, join(directory, 'manifest.json'), '--repo', repository]);
-    }
-    const verified = await getGit('/releases/tags/' + tag);
-    assert.equal(verified.assets.find((asset) => asset.name === 'manifest.json')?.digest, 'sha256:' + g.MANIFEST_SHA);
-    report('Git tag and GitHub Release ' + tag + ' verified');
+    await publishGitHub();
   }
 
   if (stage === 'registry') {
-    assert.ok(existing && existingTag && release, 'Publish and verify npm and GitHub first');
-    if (!registry) {
+    await waitForNpm();
+    assert.ok(state.target && state.release && verifyManifestAsset(state.release)?.digest,
+      'Publish and verify npm and the GitHub Release artifact first');
+    const currentRegistry = registry ?? await retryReleaseRead(verifyRegistry, 'MCP Registry candidate');
+    if (!currentRegistry && g.RELEASE_RESUME_ONLY !== 'true') {
       assert.ok(publisher, 'Verified MCP publisher is required');
+      await verifyMain();
       exec(publisher, ['login', 'github-oidc']);
-      exec(publisher, ['publish']);
+      submit('MCP Registry publication', publisher, ['publish']);
+    } else if (!currentRegistry) {
+      report('Resuming ' + version + ' with MCP Registry writes disabled for this run');
     }
     await waitFor(verifyRegistry, 'Registry ' + version);
     report('MCP Registry ' + version + ' verified');
   }
+}
+
+try {
+  await main();
+} catch (error) {
+  if (!(error instanceof ReleaseReadExhausted)) throw error;
+  console.error(error.message);
+  process.exitCode = 75;
 }

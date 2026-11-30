@@ -84,6 +84,8 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.sha || github.sha }}
         run: test "$EXPECTED_SHA" = "$GITHUB_SHA" && test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Test release recovery guards
+        run: node --test scripts/release-journal.check.mjs scripts/release-approved-artifact.check.mjs
       - name: Verify CI for selected SHA
         env:
           GH_TOKEN: ${{ github.token }}
@@ -142,11 +144,12 @@ jobs:
     if: github.event_name == 'push' || (inputs.publish && !inputs.verify_access)
     needs: candidate
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     environment: release
     permissions:
       contents: write
       id-token: write
+      statuses: write
     steps:
       - name: Check protected environment switch
         env:
@@ -188,7 +191,7 @@ jobs:
           MANIFEST_SHA: ${{ needs.candidate.outputs.manifest }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_MODE: ${{ inputs.mode || 'package' }}
-        run: node scripts/release-publish.mjs "$RUNNER_TEMP/candidate" npm
+        run: node scripts/release-journal.mjs "$RUNNER_TEMP/candidate" npm
       - name: Set up Registry verification
         if: github.event_name == 'push' || inputs.mode == 'package'
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
@@ -212,7 +215,7 @@ jobs:
             --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$publisher_version" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$publisher_dir/$archive"
           tar -xzf "$publisher_dir/$archive" -C "$publisher_dir" mcp-publisher
-          node scripts/release-publish.mjs "$RUNNER_TEMP/candidate" registry "$publisher_dir/mcp-publisher"
+          node scripts/release-journal.mjs "$RUNNER_TEMP/candidate" registry "$publisher_dir/mcp-publisher"
       - name: Stage the approved website after npm and Registry
         id: vercel
         env:

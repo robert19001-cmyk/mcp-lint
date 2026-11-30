@@ -1,10 +1,10 @@
 # Release
 
-The maintainer publishes. An agent does not tag, npm publish, or registry publish unless asked in that turn.
+The protected release workflow publishes verified releases.
 
 ## Current public release
 
-Repository version is `1.0.4`. Git tag `v1.0.4` is the release commit. Git tag `v1.0.3` stays commit `4601e11`. Git tag `v1.0.2` stays commit `95bc1b2`. Git tag `v1.0.1` stays commit `8369a23`. Git tag `v1.0.0` stays commit `27e4251`. Git tag `v0.9.0` stays commit `25d3453`. Git tag `v0.8.0` stays commit `7133dfc`. npm `1.0.3` is the previous registry release. npm `1.0.1` and npm `1.0.2` were not published. Homepage and registry `websiteUrl` are https://mcp-lint-alpha.vercel.app/.
+See the [latest GitHub Release](https://github.com/robert19001-cmyk/mcp-lint/releases/latest) and [npm package](https://www.npmjs.com/package/mcp-lint). The homepage and Registry website URL are https://mcp-lint-alpha.vercel.app/.
 
 Unreleased work stays under `## [Unreleased]` in `CHANGELOG.md`. Do not bump `package.json` until the release commit.
 
@@ -37,8 +37,16 @@ Publication from a dispatch with `publish=true` or a release-facts change on
 Package releases publish the tested tarball through npm Trusted Publishing,
 verify the GitHub Release, publish the MCP Registry entry using GitHub OIDC, and
 then stage, verify and promote the Vercel artifact. Vercel promotion requires
-the tested digest and the current `main` SHA. Reconcile npm, GitHub, Registry
-and Vercel before retrying a partially completed release.
+the tested digest and the current `main` SHA. For a partially completed release, the protected workflow reconciles the remote
+state before continuing. It records publish intent before submitting npm or
+Registry changes. An accepted or uncertain submission is followed only by bounded
+read retries. Integrity or authorization failures stop recovery.
+
+When npm, GitHub Release and MCP Registry already match the approved artifact,
+the website recovery workflow verifies the original run, tag and manifest. It
+can stage and promote that exact site after an operations-only change on
+`main`. It uses the same protected `release` environment and stop switch.
+Keep the original version and archive bytes when resuming.
 
 Configure npm Trusted Publishing for `robert19001-cmyk/mcp-lint`, workflow
 `release.yml`, environment `release`. The environment also needs the Vercel
