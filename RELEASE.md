@@ -18,14 +18,22 @@ Unreleased work stays under `## [Unreleased]` in `CHANGELOG.md`. Do not bump `pa
 - No new client claim without a rule test
 - Site copy matches the version if the release changes the proof page
 
-## Publish order
+## Publish order (automated)
 
-1. Commit and annotated tag on `main`.
-2. GitHub release.
-3. Vercel production deploy of the site when the page changed.
-4. `npm publish --access public` as npm user `robert19001`. Web login and a browser approval are required. A dead token comes back as `PUT` 404. If `npm view mcp-lint@<version>` already shows the version, do not publish again.
-5. MCP registry publish with `mcp-publisher` only after `npm view` shows that version.
-6. Leave the VS Code extension and Docker image unpublished unless the maintainer asks.
+Releases are published by `.github/workflows/release.yml` on every push to `main`:
+
+1. Bump with `npm version patch|minor|major`. The `version` script copies the version into `server.json`.
+2. Move the `## [Unreleased]` notes in `CHANGELOG.md` under `## [<version>] — <date>`.
+3. Push or merge to `main`. When `package.json` has a version that npm does not have yet, the workflow:
+   - runs build, tests, `--version` smoke and `npm pack --dry-run`,
+   - publishes to npm with Trusted Publishing (OIDC) and provenance, no token stored,
+   - creates tag `v<version>` and a GitHub Release with the CHANGELOG section,
+   - publishes `server.json` to the MCP Registry with `mcp-publisher login github-oidc`.
+4. If the version is already on npm, nothing is published. A missing tag, GitHub Release, or MCP Registry entry for that version is filled in.
+5. The site rebuilds by itself: Vercel (Git integration) and GitHub Pages (`site.yml`) build from `main`, and the page reads its version from `package.json`.
+6. The VS Code extension and Docker image stay unpublished unless the maintainer asks.
+
+One-time setup: npm Trusted Publisher for `robert19001-cmyk/mcp-lint`, workflow `release.yml`. A `NPM_TOKEN` secret is only a fallback.
 
 ## Compatibility
 

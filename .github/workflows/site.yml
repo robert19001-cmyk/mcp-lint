@@ -9,6 +9,8 @@ on:
       - .github/workflows/site.yml
       - package.json
       - package-lock.json
+      - CHANGELOG.md
+      - server.json
   workflow_dispatch:
 
 permissions:
