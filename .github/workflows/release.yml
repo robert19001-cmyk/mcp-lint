@@ -1,0 +1,146 @@
+name: Release
+
+# Every push to main checks package.json "version".
+# - Version not on npm yet  -> test, npm publish (Trusted Publishing / OIDC, with provenance),
+#                              git tag + GitHub Release (notes from CHANGELOG.md), MCP Registry publish.
+# - Version already on npm  -> nothing is published; only a missing tag/release or a
+#                              lagging MCP Registry entry is filled in.
+# To release: `npm version patch|minor|major` (also syncs server.json), add the
+# CHANGELOG section, push / merge to main.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # tag + GitHub Release
+      id-token: write   # npm Trusted Publishing + provenance, MCP Registry github-oidc login
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: npm with Trusted Publishing support
+        run: npm install -g npm@^11.5.1
+
+      - name: What needs publishing
+        id: plan
+        run: |
+          set -euo pipefail
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          SERVER=$(node -p "require('./server.json').name")
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "server=$SERVER" >> "$GITHUB_OUTPUT"
+
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then NPM=false; else NPM=true; fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then TAG=false; else TAG=true; fi
+          if gh release view "v$VERSION" >/dev/null 2>&1; then GHREL=false; else GHREL=true; fi
+          LATEST=$(curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=$SERVER" \
+            | jq -r --arg n "$SERVER" '[.servers[] | select(.server.name==$n) | select(._meta["io.modelcontextprotocol.registry/official"].isLatest==true) | .server.version][0] // ""' || echo "")
+          if [ "$LATEST" = "$VERSION" ]; then REG=false; else REG=true; fi
+
+          echo "npm=$NPM" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "ghrelease=$GHREL" >> "$GITHUB_OUTPUT"
+          echo "registry=$REG" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release plan for $NAME $VERSION"
+            echo "- npm publish: $NPM"
+            echo "- git tag v$VERSION: $TAG"
+            echo "- GitHub Release: $GHREL"
+            echo "- MCP Registry (latest there: ${LATEST:-none}): $REG"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: server.json version matches package.json
+        run: npm run version:check
+
+      - name: Install, build, test
+        if: steps.plan.outputs.npm == 'true'
+        run: |
+          npm ci
+          npm run build
+          npm test
+          node dist/index.js --version
+          npm pack --dry-run
+
+      - name: Publish to npm
+        if: steps.plan.outputs.npm == 'true'
+        # Trusted Publishing (OIDC) is used when no NPM_TOKEN secret exists.
+        # NPM_TOKEN is only a fallback if Trusted Publishing is not configured.
+        run: npm publish --provenance --access public --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Tag and GitHub Release
+        if: steps.plan.outputs.ghrelease == 'true'
+        run: |
+          set -euo pipefail
+          V="${{ steps.plan.outputs.version }}"
+          node scripts/release-notes.mjs "$V" > release-notes.md
+          echo "" >> release-notes.md
+          echo "npm: https://www.npmjs.com/package/${{ steps.plan.outputs.name }}/v/$V" >> release-notes.md
+          if [ "${{ steps.plan.outputs.tag }}" = "true" ]; then
+            gh release create "v$V" --target "$GITHUB_SHA" --title "v$V" --notes-file release-notes.md
+          else
+            gh release create "v$V" --verify-tag --title "v$V" --notes-file release-notes.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Wait until npm serves the version
+        if: steps.plan.outputs.registry == 'true'
+        run: |
+          for i in $(seq 1 30); do
+            npm view "${{ steps.plan.outputs.name }}@${{ steps.plan.outputs.version }}" version && exit 0
+            sleep 10
+          done
+          echo "npm does not show the version yet"; exit 1
+
+      - name: Install cosign
+        if: steps.plan.outputs.registry == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        if: steps.plan.outputs.registry == 'true'
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish to the MCP Registry
+        if: steps.plan.outputs.registry == 'true'
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
