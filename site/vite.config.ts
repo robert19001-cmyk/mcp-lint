@@ -1,23 +1,32 @@
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { defineConfig } from 'vite';
-import { fileURLToPath } from 'node:url';
+import { referenceCatalogue } from './docs/catalogue.ts';
 
-const base = process.env.SITE_BASE ?? '/';
+const require = createRequire(import.meta.url);
+const release = 'mcp-lint-stable';
+const recoveryEntry = pathToFileURL(require.resolve(`${release}/recover`));
+const { version } = require(fileURLToPath(new URL('../../package.json', recoveryEntry)));
+const sitePath = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+// Keep the browser on the published release. The recover barrel also pulls in Node stdio.
+process.env.VITE_MCP_LINT_VERSION = version;
 
 export default defineConfig({
-  root: fileURLToPath(new URL('.', import.meta.url)),
-  base,
+  root: sitePath('.'),
+  plugins: [referenceCatalogue()],
+  base: process.env.SITE_BASE ?? '/',
   resolve: {
     alias: {
-      'node:fs/promises': fileURLToPath(new URL('./src/node-stub.ts', import.meta.url)),
+      '@stable-recovery': fileURLToPath(new URL('./score.js', recoveryEntry)),
     },
   },
-  server: {
-    host: '127.0.0.1',
-    port: 4731,
-    strictPort: true,
-  },
+  server: { host: '127.0.0.1', port: 4731, strictPort: true },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rolldownOptions: {
+      input: [sitePath('./index.html'), sitePath('./docs/index.html'), sitePath('./evidence/index.html')],
+    },
   },
 });
