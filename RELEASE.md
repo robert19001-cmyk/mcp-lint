@@ -30,7 +30,7 @@ Releases are published by `.github/workflows/release.yml` on every push to `main
    - creates tag `v<version>` and a GitHub Release with the CHANGELOG section,
    - publishes `server.json` to the MCP Registry with `mcp-publisher login github-oidc`.
 4. If the version is already on npm, nothing is published. A missing tag, GitHub Release, or MCP Registry entry for that version is filled in.
-5. The site rebuilds by itself: Vercel (Git integration) and GitHub Pages (`site.yml`) build from `main`, and the page reads its version from `package.json`.
+5. The site rebuilds by itself: Vercel (Git integration) and GitHub Pages (`site.yml`) build from `main`. The page should read its version from the build (`VITE_MCP_LINT_VERSION`), not from hard-coded text.
 6. The VS Code extension and Docker image stay unpublished unless the maintainer asks.
 
 One-time setup: npm Trusted Publisher for `robert19001-cmyk/mcp-lint`, workflow `release.yml`. A `NPM_TOKEN` secret is only a fallback.
