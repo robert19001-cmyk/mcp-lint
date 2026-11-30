@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation · MCP-Lint</title>
+  <meta name="description" content="Install MCP-Lint, check your MCP tool definitions, inspect client compatibility, score recovery samples, and run schema checks in CI.">
+  <meta name="theme-color" content="#14171c">
+  <link rel="canonical" href="https://mcp-lint-alpha.vercel.app/docs/">
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MCP-Lint">
+  <meta property="og:title" content="Documentation · MCP-Lint">
+  <meta property="og:description" content="The MCP-Lint quick start, CLI reference, rules, recovery, compatibility, CI checks, and Node.js API.">
+  <meta property="og:url" content="https://mcp-lint-alpha.vercel.app/docs/">
+  <meta property="og:image" content="https://mcp-lint-alpha.vercel.app/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/src/styles.css">
+  <link rel="stylesheet" href="/src/reference.css">
+</head>
+<body class="reference">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="%BASE_URL%#playground">Playground</a>
+        <a href="%BASE_URL%#recovery">Recovery</a>
+        <a href="%BASE_URL%docs/" aria-current="page">Docs</a>
+        <a href="%BASE_URL%evidence/">Evidence</a>
+      </nav>
+      <a class="header-github" href="https://github.com/robert19001-cmyk/mcp-lint">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="content" tabindex="-1">
+    <div class="reference-intro">
+      <div class="wrap reference-heading">
+        <div>
+          <h1>Documentation</h1>
+          <p>Check MCP tool definitions locally, understand each finding, and run the same checks in CI.</p>
+        </div>
+        <a class="reference-version" href="https://github.com/robert19001-cmyk/mcp-lint/releases/tag/v%VITE_MCP_LINT_VERSION%">Release %VITE_MCP_LINT_VERSION% <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+
+    <div class="wrap reference-layout">
+      <aside class="reference-sidebar">
+        <nav aria-label="On this page">
+          <p>On this page</p>
+          <ul>
+            <li><a href="#installation">Installation</a></li>
+            <li><a href="#quick-start">Quick start</a></li>
+            <li><a href="#cli">CLI reference</a></li>
+            <li><a href="#rules">Rules</a></li>
+            <li><a href="#recovery">Recovery</a></li>
+            <li><a href="#compatibility">Compatibility</a></li>
+            <li><a href="#ci">CI/CD</a></li>
+            <li><a href="#sdk">SDK</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="#changelog">Changelog</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <article class="reference-content" aria-label="MCP-Lint documentation">
+        <section class="reference-section" id="installation">
+          <h2>Installation</h2>
+          <p>The CLI requires Node.js 20 or later. Run it with <code>npx</code>, or pin it as a development dependency to put the version in your lockfile.</p>
+          <figure class="doc-code">
+            <figcaption>Terminal</figcaption>
+            <pre><code>npm install --save-dev --save-exact mcp-lint@%VITE_MCP_LINT_VERSION%</code></pre>
+          </figure>
+        </section>
+
+        <section class="reference-section" id="quick-start">
+          <h2>Quick start</h2>
+          <ol class="doc-steps">
+            <li><a href="%BASE_URL%examples/tools.json" download>Download the sample</a> as <code>tools.json</code>. A local tools file contains an array of tool definitions in JSON or YAML.</li>
+            <li>Open a terminal in the directory containing the sample and run the check.</li>
+          </ol>
+          <figure class="doc-code">
+            <figcaption>Check the sample</figcaption>
+            <pre><code>npx mcp-lint@%VITE_MCP_LINT_VERSION% check tools.json</code></pre>
+          </figure>
+          <p>The sample reports two errors and one warning and exits with status <code>1</code>. Start at <code>inputSchema.properties.query</code>, where the property uses <code>required: false</code>. Keep the parent’s required array to preserve the contract. Then review the root <code>additionalProperties</code> setting and add a description for <code>query</code>. The <a href="%BASE_URL%#playground">Playground</a> has both versions for comparison. Save the corrected definition as an array and rerun the same command for exit status <code>0</code>.</p>
+          <p>Run <code>npx mcp-lint@%VITE_MCP_LINT_VERSION%</code> without an input to discover recognized tools files in the current directory and one level below it.</p>
+        </section>
+
+        <section class="reference-section" id="cli">
+          <h2>CLI reference</h2>
+          <dl class="reference-pairs command-reference">
+            <div><dt><code>check [input]</code></dt><dd>Lint tool schemas. Use <code>--format json</code> for automation, <code>--clients</code> to select rule profiles, and <code>--watch</code> to recheck a local file as it changes.</dd></div>
+            <div><dt><code>explain &lt;rule-id&gt;</code></dt><dd>Read a rule’s severity, client scope, fix class, and examples where available.</dd></div>
+            <div><dt><code>fix &lt;input&gt;</code></dt><dd>Preview changes with <code>--dry-run</code>. Only rules with a safe fix are applied. Pass <code>--output</code> to save the result separately.</dd></div>
+            <div><dt><code>compat [input]</code></dt><dd>Summarize schema findings by tool and client profile. Use <code>--client</code> for a single profile.</dd></div>
+            <div><dt><code>diff &lt;before&gt; &lt;after&gt;</code></dt><dd>Compare diagnostics between two snapshots and fail when new errors appear.</dd></div>
+            <div><dt><code>report &lt;file&gt;</code></dt><dd>Produce a versioned audit report. Supports JSON, Markdown, SARIF, HTML, and terminal output.</dd></div>
+            <div><dt><code>catalog</code> / <code>snapshot</code></dt><dd>Lint a server’s listed resources and prompts with <code>catalog</code>, or save its advertised tool definitions with <code>snapshot</code>.</dd></div>
+            <div><dt><code>recover [file]</code></dt><dd>Score recorded error replies against the tools the caller has available.</dd></div>
+          </dl>
+          <p><code>check</code> exits <code>0</code> on a completed run without errors, <code>1</code> for errors or unreadable input, and <code>2</code> for unsupported watch usage. A warning alone leaves a completed run successful.</p>
+          <p>Use <code>npx mcp-lint@%VITE_MCP_LINT_VERSION% --help</code> for all commands, including <code>init</code> and <code>preflight</code>. See the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#cli-reference">release CLI guide</a> for configuration and transport options.</p>
+        </section>
+
+        <section class="reference-section" id="rules">
+          <h2>Rules</h2>
+          <p>Read the rule ID and JSON path in each diagnostic. Look up the corresponding rule to see why it fired and which clients it targets.</p>
+          <figure class="doc-code">
+            <figcaption>Explain a rule</figcaption>
+            <pre><code>npx mcp-lint@%VITE_MCP_LINT_VERSION% explain no-required-false</code></pre>
+          </figure>
+          <dl class="reference-pairs">
+            <div><dt><code>no-required-false</code></dt><dd>Remove a boolean <code>required</code> field from a property. Required names belong in an array on the parent object.</dd></div>
+            <div><dt><code>openai/no-additional-properties</code></dt><dd>OpenAI strict mode expects <code>additionalProperties: false</code>. Review the change because it also changes which inputs the schema accepts.</dd></div>
+            <div><dt><code>description-exists</code></dt><dd>Warns when a tool or parameter lacks a description under the configured client profiles.</dd></div>
+          </dl>
+          <!-- release-rule-catalogue -->
+        </section>
+
+        <section class="reference-section" id="recovery">
+          <h2>Recovery</h2>
+          <p>Save a recorded tool failure with the tool name, failure kind, reply, and available tools. The scorer looks for a named next step, an available tool, readable error text, and timing signals at the configured hang budget.</p>
+          <figure class="doc-code">
+            <figcaption>errors.json</figcaption>
+            <pre><code>{
+  "tools": ["lookup_book", "reconnect"],
+  "samples": [
+    {
+      "tool": "lookup_book",
+      "kind": "credential",
+      "message": "Unauthorized. Call reconnect, then retry lookup_book."
+    }
+  ]
+}</code></pre>
+          </figure>
+          <figure class="doc-code">
+            <figcaption>Score the saved reply</figcaption>
+            <pre><code>npx mcp-lint@%VITE_MCP_LINT_VERSION% recover errors.json --format json</code></pre>
+          </figure>
+          <p>This example passes the heuristic. To observe recovery, run a named agent and compare its tool calls and final outcome with the expected outcome. Try the <a href="%BASE_URL%#recovery">Recovery lab</a> or read the <a href="%BASE_URL%evidence/#methodology">methodology</a>.</p>
+        </section>
+
+        <section class="reference-section" id="compatibility">
+          <h2>Compatibility</h2>
+          <p>Choose the profiles you ship to. Release %VITE_MCP_LINT_VERSION% includes Claude, Cursor, Gemini, VS Code, Windsurf, Cline, OpenAI, and Continue.</p>
+          <figure class="doc-code">
+            <figcaption>Inspect one client profile</figcaption>
+            <pre><code>npx mcp-lint@%VITE_MCP_LINT_VERSION% compat tools.json --client openai --format json</code></pre>
+          </figure>
+          <p>In JSON, <code>measured</code> means a lint diagnostic was observed for a cell. <code>not_observed</code> means no diagnostic was recorded there. A passing cell means the checks found no errors for that profile. See <a href="%BASE_URL%evidence/#limits">what the checks cover</a>.</p>
+        </section>
+
+        <section class="reference-section" id="ci">
+          <h2>CI/CD</h2>
+          <p>Check a committed schema file in every pull request. Pin the action tag and the package version together for a reproducible check.</p>
+          <figure class="doc-code">
+            <figcaption>.github/workflows/mcp-lint.yml</figcaption>
+            <pre><code>name: MCP schema lint
+on: [pull_request, push]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: robert19001-cmyk/mcp-lint@v%VITE_MCP_LINT_VERSION%
+        with:
+          version: "%VITE_MCP_LINT_VERSION%"
+          input: tools.json
+          fail_on: error</code></pre>
+          </figure>
+          <p>Other CI systems can run <code>npx mcp-lint@%VITE_MCP_LINT_VERSION% check tools.json --format json</code> on Node.js 20 or later and use the exit status to fail the job.</p>
+        </section>
+
+        <section class="reference-section" id="sdk">
+          <h2>SDK</h2>
+          <p>Use the public Node.js exports to lint definitions inside a build script. This example reads the array from a local file and checks the rules associated with OpenAI.</p>
+          <figure class="doc-code">
+            <figcaption>lint-tools.mjs</figcaption>
+            <pre><code>import { LintEngine } from 'mcp-lint';
+import { allRules } from 'mcp-lint/rules';
+import { loadFile } from 'mcp-lint/loaders';
+
+const tools = await loadFile('tools.json');
+const engine = new LintEngine(allRules, { clients: ['openai'] });
+const findings = engine.lint(tools);
+
+console.log(findings);
+process.exitCode = findings.some(item =&gt; item.severity === 'error') ? 1 : 0;</code></pre>
+          </figure>
+          <p>See the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#programmatic-api">programmatic API</a> for file loading and safe fixes, and the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#mcp-server">MCP server setup</a> for exposing linter tools over MCP.</p>
+        </section>
+
+        <section class="reference-section" id="faq">
+          <h2>FAQ</h2>
+          <dl class="reference-pairs">
+            <div><dt>Where does pasted JSON go?</dt><dd>The Playground parses and checks the input in the current browser tab. It makes no request with your input.</dd></div>
+            <div><dt>What should I paste?</dt><dd>Paste a tool definition with <code>name</code> and <code>inputSchema</code>, an array of definitions, an object with a <code>tools</code> array, or an individual JSON Schema object. For the CLI file input, use the array form.</dd></div>
+            <div><dt>Does a passing schema mean my agent is ready?</dt><dd>It tells you those lint rules found no errors. Test live tool use and recovery in your target client and model before release.</dd></div>
+            <div><dt>Where can I report a false positive?</dt><dd><a href="https://github.com/robert19001-cmyk/mcp-lint/issues">Open a GitHub issue</a> with the rule ID, linter version, and a minimal tool definition with private data removed.</dd></div>
+          </dl>
+        </section>
+
+        <section class="reference-section" id="changelog">
+          <h2>Changelog</h2>
+          <p><a href="https://github.com/robert19001-cmyk/mcp-lint/blob/main/CHANGELOG.md">Full changelog on GitHub <span aria-hidden="true">↗</span></a></p>
+          <div class="release-notes">
+            <!-- latest-release-notes -->
+          </div>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="%BASE_URL%docs/" aria-current="page">Docs</a>
+        <a href="%BASE_URL%evidence/">Evidence</a>
+        <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/main/LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" src="/src/reference.ts"></script>
+</body>
+</html>

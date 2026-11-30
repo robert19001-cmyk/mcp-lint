@@ -1,267 +1,164 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>mcp-lint: the tool failed, the agent stopped</title>
-    <meta
-      name="description"
-      content="mcp-lint 1.0.4 lints MCP tool schemas, scores recovery, and checks a proposed call against a policy."
-    />
-    <link rel="canonical" href="https://mcp-lint-alpha.vercel.app/" />
-    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="mcp-lint: the tool failed, the agent stopped" />
-    <meta
-      property="og:description"
-      content="A local MIT toolkit that lints MCP tool schemas and scores whether an agent can recover when a tool fails."
-    />
-    <meta property="og:url" content="https://mcp-lint-alpha.vercel.app/" />
-    <meta property="og:image" content="https://mcp-lint-alpha.vercel.app/og.jpg" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#101412" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "mcp-lint",
-        "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "Cross-platform",
-        "softwareVersion": "1.0.4",
-        "license": "https://spdx.org/licenses/MIT.html",
-        "url": "https://mcp-lint-alpha.vercel.app/",
-        "downloadUrl": "https://www.npmjs.com/package/mcp-lint",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "description": "Lint MCP tool schemas and score whether an agent can recover when a tool fails. Version 1.0.4."
-      }
-    </script>
-    <link rel="stylesheet" href="/src/styles.css" />
-  </head>
-  <body>
-    <!--
-      THESIS: The page is the CLI running. It refuses a brochure and a photograph.
-      OWN-WORLD: Neutral dark terminal. Bone text, chalk red, chalk yellow, chalk green. Sharp panels. Schibsted Grotesk for the sentence, IBM Plex Mono for the session.
-      STORY: Change an error and read the same scorer the CLI prints. Then watch check and preflight mark a real sample.
-      FIRST VIEWPORT: The sentence, then the recover session with the failing sample already printed and the stamp on the command row.
-      FORM: User-pinned terminal session. The brief replaced the roll. No seed.
-      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
-    -->
-    <a class="skip" href="#bench">Skip to recover</a>
-    <header class="bar">
-      <a class="wordmark" href="#top">mcp-lint</a>
-      <span class="ver">1.0.4</span>
-      <nav aria-label="On this page">
-        <a href="#bench">Recover</a>
-        <a href="#check">Check</a>
-        <a href="#preflight">Preflight</a>
-        <a href="#commands">Commands</a>
-        <a href="#install">Install</a>
-        <a href="https://www.npmjs.com/package/mcp-lint">npm</a>
-        <a href="https://github.com/robert19001-cmyk/mcp-lint">GitHub</a>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP-Lint · MCP Schema Linter for AI Agents</title>
+  <meta name="description" content="Find MCP tool schema incompatibilities and unclear recovery paths before production. Run the open-source linter in your browser, terminal, or CI.">
+  <meta name="theme-color" content="#14171c">
+  <link rel="canonical" href="https://mcp-lint-alpha.vercel.app/">
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MCP-Lint">
+  <meta property="og:title" content="MCP-Lint · Evidence-Based Agent Reliability">
+  <meta property="og:description" content="Find the schema errors that break AI agents before production. Run a real MCP schema check in your browser.">
+  <meta property="og:url" content="https://mcp-lint-alpha.vercel.app/">
+  <meta property="og:image" content="https://mcp-lint-alpha.vercel.app/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MCP-Lint highlights an incompatible required field in a tool definition.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "MCP-Lint",
+      "description": "Open-source MCP schema linting and error recovery scoring for AI agent tooling.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web, Windows, macOS, Linux",
+      "softwareRequirements": "Node.js 20 or newer for the CLI",
+      "softwareVersion": "%VITE_MCP_LINT_VERSION%",
+      "license": "https://spdx.org/licenses/MIT.html",
+      "url": "https://mcp-lint-alpha.vercel.app/",
+      "downloadUrl": "https://www.npmjs.com/package/mcp-lint",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+  </script>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="#playground">Playground</a>
+        <a href="#recovery">Recovery</a>
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%evidence/">Evidence</a>
       </nav>
-    </header>
+      <a class="header-github" href="https://github.com/robert19001-cmyk/mcp-lint">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
 
-    <main id="top">
-      <section class="lead">
-        <h1>The tool failed.<br />The agent stopped.</h1>
-        <p>A valid schema can still tell the agent to open a terminal, stay silent, or wait.</p>
-      </section>
-
-      <section id="bench" class="session" aria-labelledby="bench-title">
-        <div class="session-bar">
-          <h2 id="bench-title">npx mcp-lint recover errors.json</h2>
-          <p class="stamp" id="stamp" aria-hidden="true">Fail</p>
+  <main id="content" tabindex="-1">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="hero-topic"><span aria-hidden="true"></span> Evidence-Based Agent Reliability</p>
+          <h1>Your MCP<br> server works.<br> Will your agent?</h1>
+          <p class="hero-description">Catch schema incompatibilities and unclear recovery paths before they reach your agents. Built for MCP server authors, SDK developers, and platform teams.</p>
+          <div class="hero-actions">
+            <a class="button button--primary" href="#playground">Try the playground <span aria-hidden="true">↓</span></a>
+            <a class="button button--quiet" href="https://github.com/robert19001-cmyk/mcp-lint">View on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
-        <div class="session-body">
-          <form class="controls" id="sheet">
-            <p class="tools">tools login search</p>
-            <div class="presets" role="group" aria-label="Sample failures">
-              <button type="button" data-preset="terminal" aria-pressed="true">Terminal</button>
-              <button type="button" data-preset="wait">Wait</button>
-              <button type="button" data-preset="named">Named tool</button>
+
+        <div class="command-strip">
+          <div class="command-text"><span>Run it locally</span><a href="%BASE_URL%examples/tools.json" download>Download sample JSON <span aria-hidden="true">↓</span></a></div>
+          <div class="command-box">
+            <span aria-hidden="true" class="command-prompt">$</span>
+            <code id="quick-command">npx mcp-lint@%VITE_MCP_LINT_VERSION% check tools.json</code>
+            <button class="copy-command" type="button" id="copy-quick-command" hidden><span class="copy-icon" aria-hidden="true"></span><span>Copy</span></button>
+          </div>
+          <span class="visually-hidden" role="status" id="copy-status"></span>
+        </div>
+
+        <figure class="hero-proof">
+          <figcaption class="proof-caption"><span>Inside a tool definition</span><span>mcp-lint %VITE_MCP_LINT_VERSION%</span></figcaption>
+          <div class="proof-code">
+            <div class="proof-file"><span class="file-icon" aria-hidden="true"></span><span>tools.json</span><span class="file-tag">JSON</span></div>
+            <div class="proof-lines">
+              <div><span aria-hidden="true">1</span><code>{</code></div>
+              <div><span aria-hidden="true">2</span><code>  <b>"name"</b>: <em>"lookup_book"</em>,</code></div>
+              <div><span aria-hidden="true">3</span><code>  <b>"inputSchema"</b>: {</code></div>
+              <div><span aria-hidden="true">4</span><code>    <b>"type"</b>: <em>"object"</em>,</code></div>
+              <div><span aria-hidden="true">5</span><code>    <b>"properties"</b>: {</code></div>
+              <div><span aria-hidden="true">6</span><code>      <b>"query"</b>: {</code></div>
+              <div><span aria-hidden="true">7</span><code>        <b>"type"</b>: <em>"string"</em>,</code></div>
+              <div class="proof-highlight"><span aria-hidden="true">8</span><code>        <mark>"required": false</mark></code></div>
+              <div><span aria-hidden="true">9</span><code>      }</code></div>
+              <div><span aria-hidden="true">10</span><code>    }</code></div>
+              <div><span aria-hidden="true">11</span><code>  }</code></div>
+              <div><span aria-hidden="true">12</span><code>}</code></div>
             </div>
-            <label class="field">
-              <span>kind</span>
-              <select id="kind" name="kind">
-                <option value="credential">credential</option>
-                <option value="permission">permission</option>
-                <option value="rate_limit">rate_limit</option>
-                <option value="explicit">explicit</option>
-                <option value="silent">silent</option>
-                <option value="timeout">timeout</option>
-                <option value="malformed">malformed</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>message</span>
-              <textarea id="message" name="message" rows="4" spellcheck="false"></textarea>
-            </label>
-          </form>
-          <div class="out" id="verdict" aria-live="polite"></div>
-        </div>
-      </section>
+          </div>
+          <div class="proof-finding">
+            <div class="proof-diagnostic"><span class="proof-error"><span aria-hidden="true">×</span> Error</span><code>no-required-false</code></div>
+            <p>Declare required fields on the parent object.</p>
+          </div>
+        </figure>
+      </div>
+    </section>
 
-      <section id="check" class="session" aria-labelledby="check-title">
-        <div class="session-bar">
-          <h2 id="check-title">npx mcp-lint check examples/names/unsafe.json</h2>
-          <p class="stamp" id="check-stamp" aria-hidden="true">Fail</p>
-        </div>
-        <div class="session-body">
-          <div class="controls">
-            <div class="presets" role="group" aria-label="Schema samples">
-              <button type="button" data-schema="names" aria-pressed="true">unsafe.json</button>
-              <button type="button" data-schema="drop">delete_file</button>
-              <button type="button" data-schema="clean">search_files</button>
-            </div>
-            <pre class="source" id="check-source"></pre>
-          </div>
-          <div class="out" id="check-out" aria-live="polite"></div>
-        </div>
-      </section>
+    <section class="section wrap" id="playground" aria-labelledby="playground-title">
+      <div class="section-head">
+        <div><h2 id="playground-title">Schema playground</h2><p>Paste a tool definition, see what the linter flags, and compare the result after a fix.</p></div>
+        <span class="section-note"><span class="local-icon" aria-hidden="true"></span> Runs in your browser</span>
+      </div>
+      <div id="playground-app"></div>
+      <noscript><p class="noscript-note">Enable JavaScript to run the playground, or use the CLI with the sample above.</p></noscript>
+    </section>
 
-      <section id="preflight" class="session" aria-labelledby="preflight-title">
-        <div class="session-bar">
-          <h2 id="preflight-title">npx mcp-lint preflight examples/actions/destructive-delete.json</h2>
-          <p class="stamp" id="preflight-stamp" aria-hidden="true">DENY</p>
+    <section class="section recovery-section" id="recovery" aria-labelledby="recovery-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><h2 id="recovery-title">Recovery lab</h2><p>When a tool call fails, can the agent tell what to do next? Compare three replies from a sample MCP server.</p></div>
+          <a class="section-link" href="%BASE_URL%docs/#recovery">Recovery reference <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="session-body">
-          <div class="controls">
-            <div class="presets" role="group" aria-label="Actions">
-              <button type="button" data-action="drop" aria-pressed="true">rm -rf</button>
-              <button type="button" data-action="read">file_read</button>
-            </div>
-            <pre class="source" id="preflight-source"></pre>
-          </div>
-          <div class="out" id="preflight-out" aria-live="polite"></div>
+        <div id="recovery-app"></div>
+        <noscript><p class="noscript-note">Enable JavaScript to try the recovery examples, or read the recovery reference.</p></noscript>
+      </div>
+    </section>
+
+    <section class="section wrap guide-section" aria-labelledby="guide-title">
+      <h2 id="guide-title">From local checks to CI.</h2>
+      <div class="guide-list">
+        <a href="%BASE_URL%docs/#quick-start"><div><h3>Get started</h3><p>Run your first schema check and read the diagnostics.</p></div><span aria-hidden="true">↗</span></a>
+        <a href="%BASE_URL%docs/#ci"><div><h3>Catch regressions in CI</h3><p>Check committed definitions and fail builds on lint errors.</p></div><span aria-hidden="true">↗</span></a>
+        <a href="%BASE_URL%evidence/"><div><h3>Read the evidence</h3><p>See how the checks work and which claims require a live test.</p></div><span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="source-section" id="open-source" aria-labelledby="source-title">
+      <div class="wrap source-inner">
+        <div>
+          <span class="brand-mark" aria-hidden="true"><i></i></span>
+          <h2 id="source-title">Open source, MIT licensed.</h2>
+          <p>Inspect a rule, report a false positive, or contribute a reproducible example.</p>
         </div>
-      </section>
-
-      <section class="commands" id="commands" aria-labelledby="commands-title">
-        <h2 id="commands-title">Every command</h2>
-        <p class="lede">These commands are the 1.0.4 CLI. Install this release with npx mcp-lint@1.0.4.</p>
-        <dl>
-          <div>
-            <dt>check</dt>
-            <dd>
-              Lint a tools file, or look one directory down for tools.json, tools.yaml, tools.yml, mcp-tools.json, mcp-tools.yaml, and mcp-tools.yml. It skips node_modules and dot directories.
-              It can also read a live tools/list over stdio, SSE, or streamable HTTP. It does not call a tool to discover it.
-              --format is terminal, json, or markdown. JSON here is the diagnostic array, not the audit report.
-              --installed reads Cursor, Claude (including projects.&lt;path&gt;.mcpServers in ~/.claude.json), and VS Code configs. Remote URLs are skipped unless --remote is set.
-              --score uses quality-v2. Missing description or schema fields add no points. An empty tool list is unmeasured.
-              Schema rules walk outputSchema the same way as inputSchema. A missing output schema is not an error. A repeated name, or the same name on two installed servers, is an error.
-              Errors exit 1. A missing measurement is not a pass.
-            </dd>
-            <code>npx mcp-lint check tools.json</code>
-          </div>
-          <div>
-            <dt>compat</dt>
-            <dd>Show which tools survive Claude, Cursor, Gemini, VS Code, Windsurf, Cline, OpenAI, and Continue. Each cell is measured or not_observed. A mark is not proof that a client accepts the schema.</dd>
-            <code>npx mcp-lint compat tools.json</code>
-          </div>
-          <div>
-            <dt>fix</dt>
-            <dd>Write only fixes classed safe. --dry-run also lists review and manual. Titles are not invented.</dd>
-            <code>npx mcp-lint fix tools.json --dry-run</code>
-          </div>
-          <div>
-            <dt>explain</dt>
-            <dd>Print one rule, why it exists, and whether it can be fixed.</dd>
-            <code>npx mcp-lint explain openai/no-additional-properties</code>
-          </div>
-          <div>
-            <dt>preflight</dt>
-            <dd>Score a proposed tool call against a policy file before it runs. The result is allow, allow_with_rewrite, require_approval, or deny. An unknown tool_type is denied. The score is a heuristic, not a guarantee.</dd>
-            <code>npx mcp-lint preflight action.json --policy preflight.yml</code>
-          </div>
-          <div>
-            <dt>recover</dt>
-            <dd>Score a recorded failure. rate_limit and timeout are transient. Every other kind is permanent. A stdio probe lists tools and does not call them unless both --sandbox and --invoke are set. The session above calls the same function.</dd>
-            <code>npx mcp-lint recover errors.json</code>
-          </div>
-          <div>
-            <dt>snapshot</dt>
-            <dd>Save a live tool list as stable JSON. Commit it, then let diff fail the build when a later list gets worse.</dd>
-            <code>npx mcp-lint snapshot -o tools.json --server stdio -- node server.js</code>
-          </div>
-          <div>
-            <dt>diff</dt>
-            <dd>Exit 1 when the new file adds an error the old file did not have.</dd>
-            <code>npx mcp-lint diff before.json after.json</code>
-          </div>
-          <div>
-            <dt>init</dt>
-            <dd>Write .mcplintrc.json.</dd>
-            <code>npx mcp-lint init</code>
-          </div>
-          <div>
-            <dt>report</dt>
-            <dd>Write one tools file as terminal text, JSON, Markdown, SARIF 2.1.0, or an HTML file that stays on this machine. This is the audit report. The compatibility section is filled from that lint. A cell is measured or not_observed. An empty tool list leaves it not run. Recovery and preflight stay not run. If the run has no schema errors, the report says: "No schema errors in this run. Recovery, preflight, and live inspection were not measured." --baseline fails when that stable snapshot changes.</dd>
-            <code>npx mcp-lint report tools.json --format html --output report.html</code>
-          </div>
-          <div>
-            <dt>catalog</dt>
-            <dd>List resources and prompts from one live server, then lint that list. An empty or repeated URI, an empty or repeated prompt name, and an empty or repeated argument name are errors. A missing description is a warning. explain prints the rule. The fix class is manual. It does not scan installed configs and it does not call a tool. A missing method is unsupported. --format is terminal or json.</dd>
-            <code>npx mcp-lint catalog --server stdio -- node server.js</code>
-          </div>
-        </dl>
-        <p class="aside">
-          The mcp-lint-server binary exposes list rules, explain, check, fix, preflight, and score recovery.
-          SDK exports are ., ./preflight, ./recover, ./rules, ./loaders, ./fixer, ./mcp-server, and ./audit.
-        </p>
-      </section>
-
-      <section class="clients" id="clients" aria-labelledby="clients-title">
-        <h2 id="clients-title">Eight clients, one schema.</h2>
-        <ul>
-          <li>Claude</li>
-          <li>Cursor</li>
-          <li>Gemini</li>
-          <li>VS Code</li>
-          <li>Windsurf</li>
-          <li>Cline</li>
-          <li>OpenAI</li>
-          <li>Continue</li>
+        <ul class="source-links">
+          <li><a href="https://github.com/robert19001-cmyk/mcp-lint">GitHub <span aria-hidden="true">↗</span></a></li>
+          <li><a href="https://www.npmjs.com/package/mcp-lint">npm package <span aria-hidden="true">↗</span></a></li>
+          <li><a href="%VITE_MCP_LINT_REGISTRY_RELEASE%">MCP Registry <span aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/robert19001-cmyk/mcp-lint/blob/main/CONTRIBUTING.md">Contribute <span aria-hidden="true">↗</span></a></li>
+          <li><a href="%BASE_URL%docs/#changelog">Changelog <span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/robert19001-cmyk/mcp-lint/issues">Report an issue <span aria-hidden="true">↗</span></a></li>
         </ul>
-        <p>
-          A tool that is fine for one picker can be illegal for another.
-          check runs the shared rules and the client rules together.
-          Windsurf and Cline have name and schema rules. Their config files are not scanned by --installed.
-        </p>
-      </section>
-
-      <section class="limits" id="limits" aria-labelledby="limits-title">
-        <h2 id="limits-title">What 1.0.4 is not</h2>
-        <ul>
-          <li>Zed and OpenCode are not claimed.</li>
-          <li>Windsurf and Cline config files are not scanned. No captured failing schema is in this repository.</li>
-          <li>It does not call a tool in order to discover it. recover calls a tool only when both --sandbox and --invoke are set.</li>
-          <li>There is no account and no telemetry. The license is MIT. Check, recover, catalog, and preflight stay free.</li>
-          <li>The GitHub Action example is robert19001-cmyk/mcp-lint@v1.0.4. That tag installs mcp-lint@1 unless version is set. Tag v1.0.3, tag v1.0.2, and tag v1.0.1 do the same. Tag v1.0.0 still installs npm latest. sarif: true uploads when the workflow has security-events: write.</li>
-        </ul>
-      </section>
-
-      <section class="install" id="install" aria-labelledby="install-title">
-        <h2 id="install-title">Run it on the schema you already have</h2>
-        <ul>
-          <li>
-            <code id="cmd-check">npx mcp-lint@1.0.4</code>
-            <button type="button" data-copy="cmd-check">Copy</button>
-          </li>
-          <li>
-            <code id="cmd-recover">npx mcp-lint@1.0.4 recover errors.json</code>
-            <button type="button" data-copy="cmd-recover">Copy</button>
-          </li>
-          <li>
-            <code id="cmd-preflight">npx mcp-lint@1.0.4 preflight action.json --policy preflight.yml</code>
-            <button type="button" data-copy="cmd-preflight">Copy</button>
-          </li>
-        </ul>
-      </section>
-    </main>
-
-    <footer>
-      <p>MIT. Robert.</p>
-    </footer>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%evidence/">Evidence</a>
+        <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/main/LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" src="/src/site.ts"></script>
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>
