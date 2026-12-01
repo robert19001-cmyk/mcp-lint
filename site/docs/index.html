@@ -54,6 +54,7 @@
             <li><a href="#cli">CLI reference</a></li>
             <li><a href="#rules">Rules</a></li>
             <li><a href="#recovery">Recovery</a></li>
+            <li><a href="#outcome-traces">Outcome traces</a></li>
             <li><a href="#compatibility">Compatibility</a></li>
             <li><a href="#ci">GitHub Actions</a></li>
             <li><a href="#sdk">SDK</a></li>
@@ -98,6 +99,7 @@
             <div><dt><code>report &lt;file&gt;</code></dt><dd>Produce a versioned audit report. Supports JSON, Markdown, SARIF, HTML, and terminal output.</dd></div>
             <div><dt><code>catalog</code> / <code>snapshot</code></dt><dd>Lint a server’s listed resources and prompts with <code>catalog</code>, or save its advertised tool definitions with <code>snapshot</code>.</dd></div>
             <div><dt><code>recover [file]</code></dt><dd>Score recorded error replies against the tools the caller has available.</dd></div>
+            <div><dt><code>outcome trace &lt;file&gt;</code></dt><dd>Replay recorded observations and report which states remain possible in the supplied model.</dd></div>
           </dl>
           <p><code>check</code> exits <code>0</code> on a completed run without errors, <code>1</code> for errors or unreadable input, and <code>2</code> for unsupported watch usage. A warning alone leaves a completed run successful.</p>
           <p>Use <code>npx mcp-lint@%VITE_MCP_LINT_VERSION% --help</code> for all commands, including <code>init</code> and <code>preflight</code>. See the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#cli-reference">release CLI guide</a> for configuration and transport options.</p>
@@ -139,6 +141,17 @@
             <pre><code>npx mcp-lint@%VITE_MCP_LINT_VERSION% recover errors.json --format json</code></pre>
           </figure>
           <p>This example passes the heuristic. To observe recovery, run a named agent and compare its tool calls and final outcome with the expected outcome. Try the <a href="%BASE_URL%recovery/">Recovery lab</a> or read the <a href="%BASE_URL%research/#methodology">methodology</a>.</p>
+        </section>
+
+        <section class="reference-section" id="outcome-traces">
+          <h2>Outcome traces</h2>
+          <p>Save the <a href="https://raw.githubusercontent.com/robert19001-cmyk/mcp-lint/v%VITE_MCP_LINT_VERSION%/examples/outcome/save-after-ack.json">example model and trace</a> as <code>save-after-ack.json</code>. The recorded write returns <code>ACK</code> whether or not it saves the record. The next observation reads the same record and confirms that it was saved.</p>
+          <figure class="doc-code">
+            <figcaption>Require goal confirmation</figcaption>
+            <pre><code>npx mcp-lint@%VITE_MCP_LINT_VERSION% outcome trace save-after-ack.json --require-goal</code></pre>
+          </figure>
+          <p>The trace returns <code>goal-confirmed</code> and exit code <code>0</code>. Remove the final observation from the <code>trace</code> array and run the same command. Both <code>draft</code> and <code>saved</code> remain possible. The command returns <code>undetermined</code> and exit code <code>2</code> while preserving the JSON assessment.</p>
+          <p>The command replays the supplied observations locally. It does not call tools. The SDK exposes the same assessment as <code>assessOutcomeTrace</code>, and the MCP server exposes it as <code>mcp_lint_assess_outcome_trace</code>. See the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#finite-state-recovery-models">SDK model and proof verification guide</a>.</p>
         </section>
 
         <section class="reference-section" id="compatibility">

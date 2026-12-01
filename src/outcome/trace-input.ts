@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { assessOutcomeTrace, type ObservedAction, type OutcomeAction } from './index.js';
+import { assessOutcomeTrace, planOutcomeTrace, verifyOutcomePlan, type ObservedAction, type OutcomeAction } from './index.js';
 
 // Keep each parsed JSON value intact. Recursive Zod record parsing can drop
 // own keys such as "__proto__", which participate in observation matching.
@@ -42,4 +42,19 @@ export function assessOutcomeInput(
   const { initial, goal, actions, available, trace } = input;
   // The evaluator validates observations and model invariants.
   return assessOutcomeTrace(initial, goal, actions as OutcomeAction[], available, trace as ObservedAction[]);
+}
+
+export function planOutcomeInput(input: z.infer<typeof outcomeTraceInput>) {
+  const { initial, goal, actions, available, trace } = input;
+  return planOutcomeTrace(initial, goal, actions as OutcomeAction[], available, trace as ObservedAction[]);
+}
+
+export function verifyOutcomeInput(input: z.infer<typeof outcomeTraceInput>, certificate: unknown) {
+  const { initial, goal, actions, available, trace } = input;
+  if (!verifyOutcomePlan(initial, goal, actions as OutcomeAction[], available, trace as ObservedAction[], certificate)) {
+    return { verified: false } as const;
+  }
+  // Both proof checkers require a boolean guarantee on a verified certificate.
+  const { recovery } = certificate as { recovery: { guaranteed: boolean } };
+  return { verified: true, guaranteed: recovery.guaranteed } as const;
 }

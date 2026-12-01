@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-01
+
+### Added
+
+- Plan a recovery strategy or counterexample from the outcomes consistent with recorded observations using `outcome plan` or `planOutcomeTrace`.
+- Check a saved strategy or counterexample against a supplied model and trace using `outcome verify` or `verifyOutcomePlan`. CI can require a verified strategy.
+
+### Changed
+
+- Document trace replay using the example where a record-specific read confirms the result of an acknowledged write.
+### Fixed
+
+- Preserve negation when a tool name is quoted in a saved error reply.
+
+
 ## [1.3.0] — 2026-12-01
 
 ### Added

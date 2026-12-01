@@ -5,7 +5,7 @@ import { Command } from 'commander';
 import { expect, it, vi } from 'vitest';
 import { registerOutcomeCommand } from '../../src/cli/commands/outcome.js';
 
-async function run(input: string, ...args: string[]) {
+async function runCommand(command: 'trace' | 'plan' | 'verify', input: string, ...args: string[]) {
   const dir = await mkdtemp(join(tmpdir(), 'mcplint-outcome-'));
   const file = join(dir, 'input.json');
   const program = new Command();
@@ -16,7 +16,13 @@ async function run(input: string, ...args: string[]) {
   process.exitCode = 0;
   try {
     await writeFile(file, input);
-    await program.parseAsync(['outcome', 'trace', file, ...args], { from: 'user' });
+    const files = [file];
+    if (command === 'verify') {
+      const planFile = join(dir, 'plan.json');
+      await writeFile(planFile, args.shift()!);
+      files.push(planFile);
+    }
+    await program.parseAsync(['outcome', command, ...files, ...args], { from: 'user' });
     return { exit: process.exitCode, out: stdout.mock.calls[0]?.[0], error: stderr.mock.calls[0]?.[0] };
   } finally {
     process.exitCode = previous;
@@ -26,6 +32,8 @@ async function run(input: string, ...args: string[]) {
   }
 }
 
+const run = (input: string, ...args: string[]) => runCommand('trace', input, ...args);
+
 const example = new URL('../../examples/outcome/save-after-ack.json', import.meta.url);
 
 it('reports a confirmed goal after reading the recorded object', async () => {
@@ -33,6 +41,27 @@ it('reports a confirmed goal after reading the recorded object', async () => {
   expect(result.exit).toBe(0);
   expect(result.error).toBeUndefined();
   expect(JSON.parse(String(result.out))).toEqual({ status: 'goal-confirmed', possibleStates: ['saved'] });
+});
+
+it('distinguishes a verified strategy from a verified counterexample for CI', async () => {
+  const input = JSON.parse(await readFile(new URL('../../examples/outcome/plan-after-timeout.json', import.meta.url), 'utf8'));
+  const verify = (plan: string, ...options: string[]) => runCommand('verify', JSON.stringify(input), plan, ...options);
+  const save = async () => String((await runCommand('plan', JSON.stringify(input))).out);
+  const strategy = await verify(await save(), '--require-strategy');
+  expect(strategy.exit).toBe(0);
+  expect(JSON.parse(String(strategy.out))).toEqual({ verified: true, guaranteed: true });
+
+  input.available.pop();
+  const counterexample = await save();
+  expect((await verify(counterexample)).exit).toBe(0);
+  const required = await verify(counterexample, '--require-strategy');
+  expect(required.exit).toBe(2);
+  expect(JSON.parse(String(required.out))).toEqual({ verified: true, guaranteed: false });
+
+  const rejected = await verify('{}');
+  expect(rejected.exit).toBe(2);
+  expect(JSON.parse(String(rejected.out))).toEqual({ verified: false });
+  expect((await verify('{')).exit).toBe(1);
 });
 
 it('reports a distinct outcome for a missing verification step and a conflicting step', async () => {
@@ -80,4 +109,24 @@ it('lets CI require goal confirmation without losing the assessment JSON', async
   expect(result.exit).toBe(2);
   expect(JSON.parse(String(result.out))).toMatchObject({ status: 'undetermined' });
   expect((await run('{', '--require-goal')).exit).toBe(1);
+});
+
+it('reports strategy availability and trace inconsistency with stable JSON and exit codes', async () => {
+  const example = new URL('../../examples/outcome/plan-after-timeout.json', import.meta.url);
+  const input = JSON.parse(await readFile(example, 'utf8'));
+  const check = () => runCommand('plan', JSON.stringify(input), '--require-strategy');
+  const possible = await check();
+  expect(possible.exit).toBe(0);
+  expect(JSON.parse(String(possible.out))).toMatchObject({ recovery: { guaranteed: true } });
+
+  input.available.pop();
+  const noStrategy = await check();
+  expect(noStrategy.exit).toBe(2);
+  expect(JSON.parse(String(noStrategy.out))).toMatchObject({ recovery: { guaranteed: false } });
+
+  input.trace[1].observation = { count: 15 };
+  const error = await check();
+  expect(error.exit).toBe(2);
+  expect(JSON.parse(String(error.out))).toMatchObject({ assessment: { status: 'inconsistent-trace' }, recovery: null });
+  expect((await runCommand('plan', '{', '--require-strategy')).exit).toBe(1);
 });

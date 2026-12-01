@@ -1,5 +1,5 @@
 {
-  "verifiedVersion": "1.2.0",
+  "verifiedVersion": "1.3.0",
   "capabilities": [
     {
       "id": "schema",
@@ -72,6 +72,12 @@
       "title": "Recovery proof verification",
       "text": "Check a stored strategy or counterexample against the available actions and observations in a finite model.",
       "since": "1.3.0"
+    },
+    {
+      "id": "trace-recovery-plans",
+      "title": "Recovery plans from recorded traces",
+      "text": "Plan from the states consistent with recorded observations. Verify a saved strategy or counterexample against the supplied model and trace.",
+      "since": "1.4.0"
     }
   ]
 }

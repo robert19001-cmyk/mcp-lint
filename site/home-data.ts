@@ -10,6 +10,7 @@ const names: Record<ClientId, string> = {
   claude: 'Claude', cursor: 'Cursor', gemini: 'Gemini', vscode: 'VS Code', windsurf: 'Windsurf',
   cline: 'Cline', openai: 'OpenAI', continue: 'Continue',
 };
+const recoveryGraphArtwork = 'M13 28h8v8h-8zM21 32h8l12-13h7m-19 13 12 13h7M48 15h8v8h-8zM48 41h8v8h-8z';
 const art: Record<string, string> = {
   schema: 'M20 14h28v34H20zM26 25l-4 5 4 5m16-10 4 5-4 5m-5-13-6 16',
   compatibility: 'M18 17h29v29H18zM28 17v29m10-29v29M18 27h29M18 37h29m3-18 5 5 9-10',
@@ -21,7 +22,8 @@ const art: Record<string, string> = {
   'recovery-v2': 'M13 32h16l12-12h15M29 32l12 13h15M51 15l5 5-5 5M50 41l8 8m0-8-8 8',
   'observed-traces': 'M14 21h7v7h-7zM21 25h9l9 15h8M47 36h8v8h-8zM31 25h15m4-4 5 4-5 4',
   'recovery-proofs': 'M18 14h25l8 8v28H18zM43 14v9h8M25 35l5 5 10-13',
-  'outcome-model': 'M13 28h8v8h-8zM21 32h8l12-13h7m-19 13 12 13h7M48 15h8v8h-8zM48 41h8v8h-8z',
+  'outcome-model': recoveryGraphArtwork,
+  'trace-recovery-plans': recoveryGraphArtwork,
   'response-validation': 'M17 14h24l9 9v12m-9-21v9h9M17 14v38h15M24 28h16m-16 7h11M42 43l5 5 10-11',
 };
 const marks = {

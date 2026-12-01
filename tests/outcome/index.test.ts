@@ -48,6 +48,21 @@ describe('finite-state recovery', () => {
     expect(steps.at(-1)?.actionIndex).toBeNull();
   });
 
+  it('finds a two-step route when the direct capability is unavailable', () => {
+    const actions: OutcomeAction[] = [
+      { capability: 'direct', edges: [{ from: 'lost', to: 'restored', observation: 'done' }] },
+      { capability: 'inspect', edges: [{ from: 'lost', to: 'located', observation: 'found' }] },
+      { capability: 'repair', edges: [{ from: 'located', to: 'restored', observation: 'done' }] },
+    ];
+    const result = recoveryGraph(['lost'], 'restored', actions, ['inspect', 'repair']);
+    if (!result.guaranteed) throw Error('Expected the available two-step strategy');
+    const { entry, steps } = result.strategy;
+    expect(result.worstCaseSteps).toBe(2);
+    expect(steps[entry].actionIndex).toBe(1);
+    expect(steps[steps[entry].branches[0].next].actionIndex).toBe(2);
+    expect(recoveryGraph(['lost'], 'restored', actions, ['inspect']).guaranteed).toBe(false);
+  });
+
   it('merges observations that differ only in nested object insertion order', () => {
     const a = [{ kind: 'ack', code: { id: 2, ok: true } }];
     const b = [{ code: { ok: true, id: 2 }, kind: 'ack' }];

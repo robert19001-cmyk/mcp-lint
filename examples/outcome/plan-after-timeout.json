@@ -1,0 +1,39 @@
+{
+  "initial": ["idle"],
+  "goal": "one",
+  "actions": [
+    {
+      "capability": "write",
+      "edges": [
+        { "from": "idle", "to": "zero", "observation": "timeout" },
+        { "from": "idle", "to": "in-flight", "observation": "timeout" }
+      ]
+    },
+    {
+      "capability": "read",
+      "edges": [
+        { "from": "zero", "to": "zero", "observation": { "count": 0 } },
+        { "from": "in-flight", "to": "in-flight", "observation": { "count": 0 } }
+      ]
+    },
+    {
+      "capability": "write",
+      "edges": [
+        { "from": "zero", "to": "one", "observation": "written" },
+        { "from": "in-flight", "to": "duplicate", "observation": "written" }
+      ]
+    },
+    {
+      "capability": "wait-for-final-state",
+      "edges": [
+        { "from": "zero", "to": "zero", "observation": "settled-without-write" },
+        { "from": "in-flight", "to": "one", "observation": "settled-with-write" }
+      ]
+    }
+  ],
+  "available": ["write", "read", "wait-for-final-state"],
+  "trace": [
+    { "actionIndex": 0, "observation": "timeout" },
+    { "actionIndex": 1, "observation": { "count": 0 } }
+  ]
+}

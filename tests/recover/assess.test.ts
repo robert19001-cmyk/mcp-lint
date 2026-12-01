@@ -34,6 +34,32 @@ describe('recovery-v2: failing tool vs recovery tool', () => {
     expect(findRecoveryTool('Do not call login again; the account is locked.', 'search', tools)).toBeNull();
   });
 
+  describe('negation across an opening inline-code backtick', () => {
+    const quotedTools = ['publish_manifest', 'refresh_access'];
+    const assess = (message: string) => {
+      const report = scoreRecovery([{ tool: 'publish_manifest', kind: 'credential', message }], { tools: quotedTools });
+      return { a: report.assessments![0], findings: report.findings.map(({ ruleId, severity }) => [ruleId, severity]) };
+    };
+
+    it('treats a backtick-quoted negated tool like the plain negated mention', () => {
+      const plain = assess('Access is locked. Do not call refresh_access.');
+      const quoted = assess('Access is locked. Do not call `refresh_access`.');
+      expect(plain.a).toMatchObject({ nextStep: 'ask_human', recoveryTool: null });
+      expect(quoted.a).toMatchObject({ nextStep: 'ask_human', recoveryTool: null });
+      expect(quoted.a.verdict).toBe(plain.a.verdict);
+      expect(quoted.findings).toEqual(plain.findings);
+      expect(findRecoveryTool('Do not call `refresh_access`.', 'publish_manifest', quotedTools)).toBeNull();
+    });
+
+    it('keeps positive and ordinary backtick-quoted mentions', () => {
+      const plain = assess('Access is locked. Call refresh_access.');
+      const quoted = assess('Access is locked. Call `refresh_access`.');
+      expect(quoted.a).toMatchObject({ nextStep: 'call_tool', recoveryTool: 'refresh_access' });
+      expect(quoted.findings).toEqual(plain.findings);
+      expect(findRecoveryTool('Token expired; `refresh_access` issues a new one.', 'publish_manifest', quotedTools)).toBe('refresh_access');
+    });
+  });
+
   it('counts tools from the agent environment', () => {
     const { a } = one({ tool: 'search', kind: 'credential', message: 'Token expired. Use refresh_token.' }, { agent: { tools: ['refresh_token'] } });
     expect(a.recoveryTool).toBe('refresh_token');

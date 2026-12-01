@@ -33,7 +33,7 @@ Next: mcp-lint explain no-required-false
 
 <!-- mcp-lint-release:start -->
 
-**MCP-Lint 1.3.0** · `npx mcp-lint@1.3.0`
+**MCP-Lint 1.4.0** · `npx mcp-lint@1.4.0`
 
 - **Schema validation** — Check tool inputs and outputs for unsupported or invalid schema constructs.
 - **Client compatibility** — Scan with client-specific rule profiles and inspect the rule behind each finding.
@@ -47,6 +47,7 @@ Next: mcp-lint explain no-required-false
 - **Finite-state recovery models** — Analyze a supplied model of actions and observations with the optional mcp-lint/outcome SDK. Inspect a recovery strategy, a counterexample or a bounded capability search.
 - **Observed outcome traces** — Replay supplied actions and observations from the CLI, MCP server or SDK to see which states remain possible and whether they establish the goal.
 - **Recovery proof verification** — Check a stored strategy or counterexample against the available actions and observations in a finite model.
+- **Recovery plans from recorded traces** — Plan from the states consistent with recorded observations. Verify a saved strategy or counterexample against the supplied model and trace.
 
 See [the rule catalog](https://mcp-lint-alpha.vercel.app/rules/) and [the changelog](CHANGELOG.md).
 
@@ -622,6 +623,23 @@ mcp-lint outcome trace examples/outcome/save-after-ack.json
 ```
 
 The example shows a saved record confirmed by a read of the same ID. Removing the read from the trace leaves both `draft` and `saved` possible. Each event uses a zero-based catalogue action index and the exact JSON observation. The command prints the SDK result as JSON and returns exit code 0 for an assessment, including `inconsistent-trace`. An unreadable or malformed file returns exit code 1. In CI, add `--require-goal` to return exit code 2 for an excluded, undetermined, or inconsistent trace while keeping the JSON result. The MCP tool advertises both result shapes in its output schema. The command evaluates the supplied model and performs no tool calls.
+
+To ask what recovery remains possible after the recorded actions, use `planOutcomeTrace` from the SDK or run:
+
+```bash
+mcp-lint outcome plan examples/outcome/plan-after-timeout.json --require-strategy
+```
+
+This example starts with a timeout and an independent count of zero. Both a rejected write and an in-flight write fit those observations. With the declared final-state capability, the strategy first waits for a definitive outcome and retries only after a confirmed rejection. Without that capability, the returned counterexample includes the possibility of a duplicate. The result contains the trace `assessment` and a `recovery` graph for its remaining states. An inconsistent trace has a null recovery graph. Use `--require-strategy` to return exit code 2 when no strategy is provided or the supplied model rules out a guarantee. A malformed file still returns 1. This analysis uses only the supplied model and performs no actions.
+
+Verify a saved plan against a model and trace before relying on it:
+
+```bash
+mcp-lint outcome plan examples/outcome/plan-after-timeout.json > plan.json
+mcp-lint outcome verify examples/outcome/plan-after-timeout.json plan.json
+```
+
+The check replays the supplied observations, compares the resulting states with the plan, and validates the strategy or counterexample. A successful result includes `verified: true` and `guaranteed: true` for a strategy or `guaranteed: false` for a counterexample. Use `--require-strategy` to require a verified strategy in CI. Exit code 0 means the certificate verified and met any strategy requirement. Exit code 2 means the certificate was rejected or the required strategy was absent. Exit code 1 means the input could not be read or interpreted, for example because of invalid JSON or an invalid trace model. The SDK offers the same evidence check as `verifyOutcomePlan`. Different traces can produce the same set of possible states.
 
 To check a stored strategy before following it, pass the complete positive result and the model you intend to use.
 

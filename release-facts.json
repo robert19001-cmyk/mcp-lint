@@ -1,15 +1,15 @@
 {
   "mode": "candidate",
-  "base_version": "1.2.0",
+  "base_version": "1.3.0",
   "unit_tests_passed": true,
   "spec_dev_passed": true,
   "validation_passed": true,
   "release_audit_passed": true,
-  "unit_tests": 501,
+  "unit_tests": 513,
   "spec_cases": 66,
   "prior_catalog": {
-    "version": "1.2.0",
-    "tag_commit": "f3a1bfabcc5cffcdc8e8de80019e1d7a70cb1803",
+    "version": "1.3.0",
+    "tag_commit": "fae048088942ea101ace8f2f54a0842b3b1c0dc5",
     "rules": [
       {
         "id": "agent/no-unreachable-instruction",
@@ -146,8 +146,7 @@
     ]
   },
   "approved_capabilities": [
-    "observed-traces",
-    "recovery-proofs"
+    "trace-recovery-plans"
   ],
   "limitations": [
     "Recovery assessments apply to the supplied records. Specification conformance alone does not demonstrate recovery by a live agent.",

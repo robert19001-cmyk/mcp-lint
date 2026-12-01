@@ -67,7 +67,9 @@ export function httpStatus(text: string): number | null {
   return Number(match[1] ?? match[2] ?? match[3]);
 }
 
-const NEGATION_BEFORE = /\b(?:do not|don't|never|must not|should not|cannot|can't|instead of|not)\s+(?:\w+\s+){0,3}$/i;
+// The optional trailing backtick is the opening of inline code around the tool
+// name: "Do not call `login`" is negated just like "Do not call login".
+const NEGATION_BEFORE = /\b(?:do not|don't|never|must not|should not|cannot|can't|instead of|not)\s+(?:\w+\s+){0,3}`?$/i;
 const STATUS_TOOL = /(?:^|[_.-])(?:get|status|check|list|find|lookup|search|read|fetch|retrieve|describe|show|verify|query|view|inspect)(?:$|[_.-])/i;
 
 function escapeRegExp(value: string): string {

@@ -170,6 +170,22 @@ export function assessOutcomeTrace(
   return { status, possibleStates };
 }
 
+/**
+ * Replay a recorded trace and plan from every state still consistent with it.
+ * An inconsistent trace has no recovery graph because its last valid prefix
+ * may not describe the current situation.
+ */
+export function planOutcomeTrace(
+  initial: readonly string[], goal: string, actions: readonly OutcomeAction[], available: readonly string[],
+  trace: readonly ObservedAction[],
+): { assessment: OutcomeTraceAssessment; recovery: RecoveryGraph | null } {
+  const assessment = assessOutcomeTrace(initial, goal, actions, available, trace);
+  const recovery = assessment.status === 'inconsistent-trace'
+    ? null
+    : recoveryGraph(assessment.possibleStates, goal, actions, available);
+  return { assessment, recovery };
+}
+
 // Assign step indices only to beliefs reachable by this strategy or counterexample.
 function buildGraph<Step>(start: string, step: (belief: string, index: (next: string) => number) => Step): Graph<Step> {
   const beliefs = [start];
@@ -432,6 +448,27 @@ function checkCounterexample(
     if (byAction.size) return false;
   }
   return reached.size === steps.length;
+}
+
+/**
+ * Check a stored plan against a supplied model and observed trace.
+ * A valid counterexample is a verified result even though recovery is not guaranteed.
+ */
+export function verifyOutcomePlan(
+  initial: readonly string[], goal: string, actions: readonly OutcomeAction[], available: readonly string[],
+  trace: readonly ObservedAction[], certificate: unknown,
+): boolean {
+  const assessment = assessOutcomeTrace(initial, goal, actions, available, trace);
+  if (assessment.status === 'inconsistent-trace' || !isRecord(certificate)) return false;
+  const recorded = certificate.assessment;
+  if (!isRecord(recorded) || recorded.status !== assessment.status) return false;
+  const states = certificateBelief(recorded.possibleStates);
+  if (!states || beliefKey(states) !== beliefKey(assessment.possibleStates)) return false;
+  const recovery = certificate.recovery;
+  if (!isRecord(recovery)) return false;
+  return recovery.guaranteed === true
+    ? verifyRecoveryStrategy(assessment.possibleStates, goal, actions, available, recovery)
+    : verifyRecoveryCounterexample(assessment.possibleStates, goal, actions, available, recovery);
 }
 
 function* pairs(capabilities: readonly string[]): Generator<string[]> {
