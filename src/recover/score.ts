@@ -220,6 +220,14 @@ export function assessSample(
     `\`${sample.tool}\` may or may not have run, and it is not declared safe to repeat. Say whether the change was applied, or name a tool that checks.`,
     'warning');
 
+  function addAnnotationConflict(): void {
+    if (safety === 'conflict') {
+      add('recover/annotation-conflict',
+        `Retry-safety claims for \`${sample.tool}\` disagree (annotations or contract say both safe and unsafe). Treat a retry as unverified.`,
+        'warning');
+    }
+  }
+
   const overBudget = sample.durationMs !== undefined && sample.durationMs >= hangMs;
   if (sample.kind === 'timeout' || overBudget) {
     add('recover/bounded-hang', overBudget
@@ -231,6 +239,7 @@ export function assessSample(
   if (!recorded && !SILENT_KINDS.has(sample.kind)) {
     evidence.push('message not recorded');
     if (sample.kind === 'timeout' && safety !== 'verified-safe') unknownStateWarning();
+    addAnnotationConflict();
     const incomplete = incompleteResult(sample, '');
     if (incomplete) add('recover/incomplete-result', incomplete);
     return {
@@ -256,7 +265,6 @@ export function assessSample(
   const forbidden = signals.retryForbidden(text);
   const unknownOutcome = signals.outcomeUnknown(text);
   const notApplied = signals.notApplied(text);
-  const idempotency = signals.idempotency(text);
   const generic = signals.generic(text);
   const blocked = reachableBlocker(text, agent, sample.caller);
   const status = httpStatus(text);
@@ -287,12 +295,16 @@ export function assessSample(
   if (notApplied) evidence.push(`"${notApplied.phrase}"`);
   if (blocked) evidence.push(`asks for ${blocked}`);
 
-  const executionState: ExecutionState = notApplied || fixArgs || REJECTED_BEFORE_RUN.has(sample.kind)
-    ? 'not_executed'
-    : contentKind === 'timeout' || unknownOutcome || (silent && !readOnly)
-      ? 'unknown'
-      : 'failed';
-  const inferredRetrySafety = idempotency || executionState === 'not_executed'
+  // Argument guidance cannot prove an operation stopped before writes. An explicit
+  // uncertainty claim also prevents treating a contradictory no-write claim as proof.
+  const executionUncertain = Boolean(unknownOutcome || (contentKind === 'timeout' && !notApplied));
+  const executionState: ExecutionState = executionUncertain
+    ? 'unknown'
+    : notApplied || fixArgs || REJECTED_BEFORE_RUN.has(sample.kind)
+      ? 'not_executed'
+      : silent && !readOnly ? 'unknown' : 'failed';
+  // A reply mentioning deduplication does not establish that it applied to this call.
+  const inferredRetrySafety = executionState === 'not_executed'
     ? 'safe'
     : executionState === 'unknown'
       ? 'unsafe'
@@ -373,11 +385,7 @@ export function assessSample(
       'warning');
   }
 
-  if (safety === 'conflict') {
-    add('recover/annotation-conflict',
-      `Retry-safety claims for \`${sample.tool}\` disagree (annotations or contract say both safe and unsafe). Treat a retry as unverified.`,
-      'warning');
-  }
+  addAnnotationConflict();
 
   const handoff = HUMAN_HANDOFF.exec(text);
   if (handoff && mentionedTool(text, sample.tools) === null) {
@@ -406,13 +414,13 @@ export function assessSample(
       ? 'ask_human'
       : accessProblem
         ? 'ask_human'
-        : fixArgs
+        : fixArgs && !executionUncertain
           ? 'fix_arguments'
           : empty || forbidden || unsafe
             ? 'none'
             : (retryInvited || transient) && retrySafety !== 'unsafe'
               ? 'retry'
-              : notFound && !generic
+              : notFound && !generic && !executionUncertain
                 ? 'fix_arguments'
                 : 'none';
   if (accessProblem && nextStep === 'ask_human' && !human && !blocked) {

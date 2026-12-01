@@ -15,6 +15,7 @@ import { parsePolicy } from './preflight/policy.js';
 import type { Action } from './preflight/types.js';
 import { scoreRecovery } from './recover/score.js';
 import { FAILURE_KINDS } from './recover/types.js';
+import { assessOutcomeInput, outcomeTraceInput, outcomeTraceOutput } from './outcome/trace-input.js';
 import { VERSION } from './version.js';
 
 const ClientIdSchema = z.enum([
@@ -294,6 +295,14 @@ export function createMcpLintServer(): McpServer {
           durationMs: z.number().int().nonnegative().optional(),
           retryAfterMs: z.number().int().nonnegative().optional().describe('Retry-After reported by the transport, in milliseconds.'),
           annotations: HintsSchema.optional().describe('Hints of the failing tool from tools/list.'),
+          caller: z.enum(['tools-only', 'shell']).optional().describe('Capabilities of the caller for this sample.'),
+          contract: z.object({
+            requiresBody: z.boolean().optional(),
+            requiredPaths: z.array(z.string()).optional().describe('JSON pointers that must resolve in structuredContent.'),
+            allowsEmpty: z.boolean().optional(),
+            sideEffects: z.enum(['none', 'unknown', 'committed']).optional(),
+          }).optional().describe('Declared result and retry-safety contract.'),
+          structuredContent: z.unknown().optional().describe('Recorded JSON value returned by the tool.'),
         })).describe('Recorded tool failures to score.'),
         agent: z.object({
           tools: z.array(z.string()).optional().describe('Extra tools the agent can call.'),
@@ -320,16 +329,34 @@ export function createMcpLintServer(): McpServer {
     },
   );
 
+  server.registerTool(
+    'mcp_lint_assess_outcome_trace',
+    {
+      title: 'Assess a Recorded Outcome Trace',
+      description: 'Check which states and goal conclusions follow from a supplied model and observations. '
+        + 'Evaluates data locally without executing any of the supplied actions.',
+      inputSchema: outcomeTraceInput,
+      outputSchema: outcomeTraceOutput,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (input) => result({ assessment: assessOutcomeInput(input) }),
+  );
+
   return server;
 }
 
-async function main(): Promise<void> {
+export async function startStdioServer(): Promise<void> {
   const server = createMcpLintServer();
   await server.connect(new StdioServerTransport());
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  main().catch((error) => {
+  startStdioServer().catch((error) => {
     process.stderr.write(`mcp-lint MCP server failed: ${(error as Error).message}\n`);
     process.exit(1);
   });

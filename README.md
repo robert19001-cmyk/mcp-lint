@@ -33,7 +33,7 @@ Next: mcp-lint explain no-required-false
 
 <!-- mcp-lint-release:start -->
 
-**MCP-Lint 1.2.0** · `npx mcp-lint@1.2.0`
+**MCP-Lint 1.3.0** · `npx mcp-lint@1.3.0`
 
 - **Schema validation** — Check tool inputs and outputs for unsupported or invalid schema constructs.
 - **Client compatibility** — Scan with client-specific rule profiles and inspect the rule behind each finding.
@@ -45,6 +45,8 @@ Next: mcp-lint explain no-required-false
 - **Recovery assessments** — Inspect the evidence, retry safety, and suggested next step for a recorded tool failure.
 - **Recorded response validation** — Check saved tool call results against declared output schemas.
 - **Finite-state recovery models** — Analyze a supplied model of actions and observations with the optional mcp-lint/outcome SDK. Inspect a recovery strategy, a counterexample or a bounded capability search.
+- **Observed outcome traces** — Replay supplied actions and observations from the CLI, MCP server or SDK to see which states remain possible and whether they establish the goal.
+- **Recovery proof verification** — Check a stored strategy or counterexample against the available actions and observations in a finite model.
 
 See [the rule catalog](https://mcp-lint-alpha.vercel.app/rules/) and [the changelog](CHANGELOG.md).
 
@@ -598,7 +600,47 @@ console.log(changes.solutions); // [['check']]
 
 A guarantee requires a finite strategy reaching the goal for every declared outcome from every possible initial state. Start at `strategy.entry`, select the catalogue action by `actionIndex`, then follow the branch matching the observed JSON value to its `next` step. Object member order is immaterial and array order is significant. A terminal step has a null action index. Ties follow catalogue order.
 
+Use `assessOutcomeTrace` to check what a sequence of observed replies establishes about the final state. In the model above, an inspection that reports a saved record rules out the draft state. The subsequent restore confirms the goal.
+
+```typescript
+import { assessOutcomeTrace } from 'mcp-lint/outcome';
+
+const trace = [
+  { actionIndex: 0, observation: { saved: true } },
+  { actionIndex: 1, observation: 'restored' },
+];
+const assessment = assessOutcomeTrace(possible, 'draft', actions, ['check', 'restore'], trace);
+// { status: 'goal-confirmed', possibleStates: ['draft'] }
+```
+
+`goal-excluded` means every remaining state is outside the goal. `undetermined` means both the goal and another state fit the observations. An empty trace assesses the initial states. Each action must be enabled and applicable in every state still possible. The first step that does not fit the model returns `inconsistent-trace`, its zero-based `stepIndex`, the reason, and the states from the last consistent prefix. The assessment reads the supplied trace locally.
+
+Run the same trace assessment from a JSON file without writing a script.
+
+```bash
+mcp-lint outcome trace examples/outcome/save-after-ack.json
+```
+
+The example shows a saved record confirmed by a read of the same ID. Removing the read from the trace leaves both `draft` and `saved` possible. Each event uses a zero-based catalogue action index and the exact JSON observation. The command prints the SDK result as JSON and returns exit code 0 for an assessment, including `inconsistent-trace`. An unreadable or malformed file returns exit code 1. In CI, add `--require-goal` to return exit code 2 for an excluded, undetermined, or inconsistent trace while keeping the JSON result. The MCP tool advertises both result shapes in its output schema. The command evaluates the supplied model and performs no tool calls.
+
+To check a stored strategy before following it, pass the complete positive result and the model you intend to use.
+
+```typescript
+import { verifyRecoveryStrategy } from 'mcp-lint/outcome';
+
+const certificate: unknown = JSON.parse(storedText);
+if (!verifyRecoveryStrategy(possible, 'draft', actions, ['check', 'restore'], certificate)) {
+  throw new Error('Stored strategy does not fit this model.');
+}
+```
+
+The verifier checks every reachable step against the available actions and their possible observations. It verifies that every branch reaches the goal within the supplied policy's exact worst-case number of steps. A slower valid policy can also pass. The guarantee depends on the accuracy of the supplied model.
+
+Pass plain JSON with at most 4,096 steps. Negative results, malformed certificates and policies that fail these checks return `false`. Invalid model input can throw the same validation errors as `recoveryGraph`.
+
 For an unresolved model, `counterexample.steps` records one obstructing response for every applicable action. A response can lead to a dead end or back to an earlier belief. The solver considers up to 4,096 reachable sets of possible states per evaluation and throws a `RangeError` above that limit. Model completeness determines how the result applies to a real system.
+
+To check a saved negative result, call `verifyRecoveryCounterexample(initial, goal, actions, available, result)` from `mcp-lint/outcome`. It validates one possible non-goal response for every action the agent can take at each reachable belief. A valid graph can end at a dead end or revisit a belief. Adding a working recovery action can invalidate an older counterexample.
 
 Capability search checks the current set, then single additions and pairs from the catalogue. The default budget is 64 evaluations, configurable from 1 to 128 through `{ maxEvaluations }`. An `evaluation-limit` result can contain some proven minimal solutions. A `not-found-within-two` result exhausts the single and paired additions.
 
@@ -786,7 +828,7 @@ const report = scoreRecovery(
 `mcp-lint` also ships as a stdio MCP server for Claude Desktop, Claude Code, Cursor, VS Code, and registry scanners such as Glama.
 
 ```bash
-npx -y mcp-lint@latest mcp-lint-server
+npm exec --yes --package mcp-lint@latest -- mcp-lint-server
 ```
 
 Client config:
@@ -812,6 +854,7 @@ Available MCP tools:
 | `mcp_lint_fix_tools` | Return safely auto-fixed tool schemas without writing files |
 | `mcp_lint_preflight_action` | Score a proposed agent action and return allow/deny/approval/rewrite |
 | `mcp_lint_score_recovery` | Score a recorded tool failure for whether an agent can recover |
+| `mcp_lint_assess_outcome_trace` | Assess saved observations against a supplied model using the JSON fields from `outcome trace` |
 
 All server tools are read-only from the host perspective: they return diagnostics, fixed JSON, or policy decisions and never execute the action being evaluated.
 

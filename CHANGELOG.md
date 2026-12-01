@@ -1,4 +1,21 @@
-## [1.2.0] — 2026-11-30
+## [Unreleased]
+
+## [1.3.0] — 2026-12-01
+
+### Added
+
+- Assess an observed sequence of actions with the Outcome SDK to distinguish a confirmed goal, an excluded goal, uncertainty, and a trace that conflicts with the model.
+- Verify stored strategy and counterexample graphs against a supplied finite model.
+- Assess saved traces through the CLI and the read-only MCP tool. CI can require an observed goal confirmation while retaining the assessment JSON.
+
+### Fixed
+
+- Preserve caller context, structured results, and declared result contracts when scoring samples through the MCP server.
+- Flag conflicting retry safety claims even when the recorded response has no text.
+- Keep timed-out writes uncertain when the reply gives argument guidance. A mention of an idempotency key no longer establishes safe replay.
+- Start the stdio server from the registry package arguments and use patched dependency minimums for the MCP SDK, Zod, Ajv, and Vitest.
+
+## [1.2.0] — 2026-12-01
 
 ### Added
 

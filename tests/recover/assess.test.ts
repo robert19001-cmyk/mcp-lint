@@ -209,6 +209,18 @@ describe('recovery-v2: retry safety claims', () => {
     expect(report.findings.map(finding => finding.ruleId)).toEqual(['recover/bounded-hang']);
   });
 
+  it('reports contradictory safety declarations even without a recorded reply', () => {
+    const report = scoreRecovery([{
+      ...sample, annotations: { readOnlyHint: true }, contract: { sideEffects: 'committed' },
+    }], { tools });
+    expect(report.findings.map(({ ruleId, severity }) => [ruleId, severity])).toEqual([
+      ['recover/bounded-hang', 'error'],
+      ['recover/unknown-state', 'warning'],
+      ['recover/annotation-conflict', 'warning'],
+    ]);
+    expect(report.assessments![0]).toMatchObject({ retrySafety: 'unsafe', nextStep: 'none' });
+  });
+
   it('does not recommend retry when an annotation and the contract disagree', () => {
     const annotations = { readOnlyHint: true };
     const contract = { sideEffects: 'committed' as const };
@@ -318,6 +330,65 @@ it('still lets the agent back off from an unnamed, untimed rate limit, with a fi
   expect(report.assessments![0].nextStep).toBe('retry');
   expect(report.assessments![0].verdict).toBe('recoverable');
   expect(report.assessments![0].confidence).toBe('medium');
+});
+
+describe('execution evidence with argument errors', () => {
+  const assess = (message: string, kind: 'timeout' | 'explicit' = 'timeout') => scoreRecovery(
+    [{ kind, tool: 'save_record', message }], { tools: ['save_record', 'inspect_record', 'repair_record'] },
+  ).assessments![0];
+
+  it.each([
+    'An upstream deadline expired. Invalid input in the returned response.',
+    'No changes were made. Outcome is unknown. Invalid input.',
+  ])('does not infer rejection from argument guidance after uncertain execution', (message) => {
+    expect(assess(message)).toMatchObject({
+      executionState: 'unknown', nextStep: 'none', retrySafety: 'unsafe',
+    });
+  });
+
+  it('distinguishes a read-back from a generic recovery call', () => {
+    expect(assess('Outcome is unknown. Invalid input. Call inspect_record.')).toMatchObject({
+      executionState: 'unknown', nextStep: 'check_status', retrySafety: 'unsafe',
+    });
+    expect(assess('Outcome is unknown. Call repair_record.')).toMatchObject({
+      executionState: 'unknown', nextStep: 'call_tool', retrySafety: 'unsafe',
+    });
+  });
+
+  it('retains the argument correction when the reply establishes non-execution', () => {
+    expect(assess('Nothing was written. Invalid input.')).toMatchObject({
+      executionState: 'not_executed', nextStep: 'fix_arguments', retrySafety: 'safe',
+    });
+    expect(assess('Invalid input.', 'explicit')).toMatchObject({
+      executionState: 'not_executed', nextStep: 'fix_arguments', retrySafety: 'safe',
+    });
+  });
+});
+
+describe('replay safety after an uncertain write', () => {
+  const assess = (message: string, annotations?: { idempotentHint: boolean }) => scoreRecovery(
+    [{ kind: 'timeout', tool: 'save_record', message, annotations }],
+    { tools: ['save_record', 'inspect_record'] },
+  ).assessments![0];
+
+  it.each([
+    'No idempotency key was supplied. Retry later.',
+    'This call is not idempotent. Try again in 15 seconds.',
+    'Safe to retry.',
+  ])('does not infer replay safety from an unverified message', (message) => {
+    expect(assess(`Timed out. ${message}`)).toMatchObject({
+      executionState: 'unknown', nextStep: 'none', retrySafety: 'unsafe',
+    });
+  });
+
+  it('still accepts declared idempotency and prefers an offered status check', () => {
+    expect(assess('Timed out. Retry later.', { idempotentHint: true })).toMatchObject({
+      executionState: 'unknown', nextStep: 'retry', retrySafety: 'safe',
+    });
+    expect(assess('Timed out. Idempotency key unavailable. Call inspect_record.')).toMatchObject({
+      executionState: 'unknown', nextStep: 'check_status', retrySafety: 'unsafe',
+    });
+  });
 });
 
 describe('holdout split A regressions (generic signals)', () => {

@@ -1,5 +1,5 @@
 {
-  "verifiedVersion": "1.1.0",
+  "verifiedVersion": "1.2.0",
   "capabilities": [
     {
       "id": "schema",
@@ -60,6 +60,18 @@
       "title": "Finite-state recovery models",
       "text": "Analyze a supplied model of actions and observations with the optional mcp-lint/outcome SDK. Inspect a recovery strategy, a counterexample or a bounded capability search.",
       "since": "1.2.0"
+    },
+    {
+      "id": "observed-traces",
+      "title": "Observed outcome traces",
+      "text": "Replay supplied actions and observations from the CLI, MCP server or SDK to see which states remain possible and whether they establish the goal.",
+      "since": "1.3.0"
+    },
+    {
+      "id": "recovery-proofs",
+      "title": "Recovery proof verification",
+      "text": "Check a stored strategy or counterexample against the available actions and observations in a finite model.",
+      "since": "1.3.0"
     }
   ]
 }

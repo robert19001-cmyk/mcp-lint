@@ -12,6 +12,7 @@ import { registerSnapshotCommand } from './cli/commands/snapshot.js';
 import { registerReportCommand } from './cli/commands/report.js';
 import { registerCatalogCommand } from './cli/commands/catalog.js';
 import { registerResponsesCommand } from './cli/commands/responses.js';
+import { registerOutcomeCommand } from './cli/commands/outcome.js';
 import { VERSION } from './version.js';
 
 const program = new Command();
@@ -33,5 +34,13 @@ registerSnapshotCommand(program);
 registerReportCommand(program);
 registerCatalogCommand(program);
 registerResponsesCommand(program);
+registerOutcomeCommand(program);
 
-program.parse();
+program.command('serve')
+  .description('Start the MCP server over standard input and output')
+  .action(async () => {
+    const { startStdioServer } = await import('./mcp-server.js');
+    await startStdioServer();
+  });
+
+await program.parseAsync();

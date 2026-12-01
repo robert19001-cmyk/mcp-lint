@@ -15,6 +15,22 @@ export interface OutcomeAction {
   readonly edges: readonly OutcomeEdge[];
 }
 
+/** An action selected from the supplied catalogue and the reply observed by the agent. */
+export interface ObservedAction {
+  readonly actionIndex: number;
+  readonly observation: Observation;
+}
+
+export type OutcomeTraceAssessment =
+  | { status: 'goal-confirmed' | 'goal-excluded' | 'undetermined'; possibleStates: string[] }
+  | {
+      status: 'inconsistent-trace';
+      reason: 'unknown-action' | 'missing-capability' | 'action-not-applicable' | 'unexpected-observation';
+      stepIndex: number;
+      /** States after the longest consistent prefix, before stepIndex. */
+      possibleStates: string[];
+    };
+
 interface ObservationBranch {
   observation: Observation;
   next: number;
@@ -122,6 +138,38 @@ function successors(states: readonly string[], action: PreparedAction, actionInd
   };
 }
 
+/**
+ * Replay a supplied trace and assess the goal at the end of the trace.
+ * Each action must be enabled and defined in every state that was possible before it.
+ */
+export function assessOutcomeTrace(
+  initial: readonly string[], goal: string, actions: readonly OutcomeAction[], available: readonly string[],
+  trace: readonly ObservedAction[],
+): OutcomeTraceAssessment {
+  const prepared = prepareModel(initial, goal, actions, available);
+  if (!Array.isArray(trace)) throw new TypeError('The trace must be an array.');
+  let possibleStates = [...new Set(initial)].sort();
+  for (const [stepIndex, event] of trace.entries()) {
+    if (!isRecord(event) || !Number.isInteger(event.actionIndex) || !('observation' in event)) {
+      throw new TypeError('Each trace event needs an integer actionIndex and a JSON observation.');
+    }
+    const observed = observationKey(event.observation as Observation);
+    const before = { status: 'inconsistent-trace' as const, stepIndex, possibleStates };
+    if (!isIndex(event.actionIndex, prepared.length)) return { ...before, reason: 'unknown-action' };
+    const action = prepared[event.actionIndex];
+    if (!available.includes(action.capability)) return { ...before, reason: 'missing-capability' };
+    const choice = successors(possibleStates, action, event.actionIndex);
+    if (!choice) return { ...before, reason: 'action-not-applicable' };
+    const branch = choice.branches.find(branch => observationKey(branch.observation) === observed);
+    if (!branch) return { ...before, reason: 'unexpected-observation' };
+    possibleStates = JSON.parse(branch.belief);
+  }
+
+  if (!possibleStates.includes(goal)) return { status: 'goal-excluded', possibleStates };
+  const status = possibleStates.length === 1 ? 'goal-confirmed' : 'undetermined';
+  return { status, possibleStates };
+}
+
 // Assign step indices only to beliefs reachable by this strategy or counterexample.
 function buildGraph<Step>(start: string, step: (belief: string, index: (next: string) => number) => Step): Graph<Step> {
   const beliefs = [start];
@@ -215,6 +263,175 @@ function solve(
     }),
   }));
   return { guaranteed: false, worstCaseSteps: null, strategy: null, counterexample };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isIndex = (value: unknown, length: number): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < length;
+
+/**
+ * Check a stored positive `recoveryGraph` result, parsed from JSON, against this exact model.
+ * Returns false for a negative result, a malformed certificate, or one that does not correspond to the model.
+ * Accepts any valid policy with strict ranks, not only the solver's own or an optimal one.
+ */
+export function verifyRecoveryStrategy(
+  initial: readonly string[], goal: string, actions: readonly OutcomeAction[], available: readonly string[],
+  certificate: unknown,
+): boolean {
+  const prepared = prepareModel(initial, goal, actions, available);
+  try {
+    return checkStrategy(initial, goal, prepared, available, certificate);
+  } catch {
+    return false;
+  }
+}
+
+function certificateBelief(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || !value.length) return;
+  for (const state of value) if (typeof state !== 'string') return;
+  if (new Set(value).size !== value.length) return;
+  return value;
+}
+
+interface CheckedStep {
+  states: string[];
+  key: string;
+  actionIndex: number | null;
+  rank: number;
+  branches: unknown[];
+}
+
+function checkStrategy(
+  initial: readonly string[], goal: string, actions: readonly PreparedAction[], available: readonly string[],
+  certificate: unknown,
+): boolean {
+  if (!isRecord(certificate) || certificate.guaranteed !== true || certificate.counterexample !== null) return false;
+  const strategy = certificate.strategy;
+  if (!isRecord(strategy) || !Array.isArray(strategy.steps)) return false;
+  const raw: unknown[] = strategy.steps;
+  const entry = strategy.entry;
+  if (raw.length < 1 || raw.length > 4096 || !isIndex(entry, raw.length)) return false;
+
+  const keys = new Set<string>();
+  const steps: CheckedStep[] = [];
+  for (const step of raw) {
+    if (!isRecord(step) || !Array.isArray(step.belief) || !Array.isArray(step.branches)) return false;
+    const states = certificateBelief(step.belief);
+    if (!states) return false;
+    const key = beliefKey(states);
+    if (keys.has(key)) return false;
+    keys.add(key);
+    // Every step must be reachable (checked below), so n = raw.length. Ranks strictly decrease
+    // along every path to a terminal, so no valid rank exceeds n - 1. Enforcing this also keeps
+    // `deepest + 1` exact; near 2 ** 53 it rounds and a self-loop would pass the rank check.
+    const rank = step.remainingSteps;
+    if (!Number.isInteger(rank) || (rank as number) < 0 || (rank as number) > raw.length - 1) return false;
+    const actionIndex = step.actionIndex;
+    if (actionIndex !== null && !isIndex(actionIndex, actions.length)) return false;
+    steps.push({
+      states, key, actionIndex: actionIndex as number | null, rank: rank as number,
+      branches: step.branches,
+    });
+  }
+  if (steps[entry].key !== beliefKey(initial) || certificate.worstCaseSteps !== steps[entry].rank) return false;
+
+  const reached = new Set([entry]);
+  const queue = [entry];
+  for (const index of queue) {
+    const step = steps[index];
+    const atGoal = step.states.length === 1 && step.states[0] === goal;
+    if (step.actionIndex === null) {
+      if (!atGoal || step.rank !== 0 || step.branches.length) return false;
+      continue;
+    }
+    if (atGoal) return false;
+    const action = actions[step.actionIndex];
+    if (!available.includes(action.capability)) return false;
+    const choice = successors(step.states, action, step.actionIndex);
+    if (!choice || step.branches.length !== choice.branches.length) return false;
+    const expected = new Map(choice.branches.map(branch => [observationKey(branch.observation), branch.belief]));
+    const matched = new Set<string>();
+    let deepest = 0;
+    for (const branch of step.branches) {
+      if (!isRecord(branch) || !('observation' in branch) || !isIndex(branch.next, steps.length)) return false;
+      const observation = observationKey(branch.observation as Observation);
+      const next = steps[branch.next];
+      if (matched.has(observation) || expected.get(observation) !== next.key) return false;
+      matched.add(observation);
+      deepest = Math.max(deepest, next.rank);
+      if (!reached.has(branch.next)) {
+        reached.add(branch.next);
+        queue.push(branch.next);
+      }
+    }
+    if (step.rank !== deepest + 1) return false;
+  }
+  return reached.size === steps.length;
+}
+
+/** Verify a saved losing graph against the model, including cycles and dead ends. */
+export function verifyRecoveryCounterexample(
+  initial: readonly string[], goal: string, actions: readonly OutcomeAction[], available: readonly string[],
+  certificate: unknown,
+): boolean {
+  const prepared = prepareModel(initial, goal, actions, available);
+  try {
+    return checkCounterexample(initial, goal, prepared, available, certificate);
+  } catch {
+    return false;
+  }
+}
+
+function checkCounterexample(
+  initial: readonly string[], goal: string, actions: readonly PreparedAction[], available: readonly string[],
+  certificate: unknown,
+): boolean {
+  if (!isRecord(certificate) || certificate.guaranteed !== false ||
+      certificate.strategy !== null || certificate.worstCaseSteps !== null) return false;
+  const graph = certificate.counterexample;
+  if (!isRecord(graph) || !Array.isArray(graph.steps)) return false;
+  const raw: unknown[] = graph.steps;
+  if (!raw.length || raw.length > 4096 || !isIndex(graph.entry, raw.length)) return false;
+
+  const seenBeliefs = new Set<string>();
+  const steps: { states: string[]; key: string; responses: unknown[] }[] = [];
+  for (const step of raw) {
+    if (!isRecord(step) || !Array.isArray(step.responses)) return false;
+    const states = certificateBelief(step.belief);
+    if (!states || (states.length === 1 && states[0] === goal)) return false;
+    const key = beliefKey(states);
+    if (seenBeliefs.has(key)) return false;
+    seenBeliefs.add(key);
+    steps.push({ states, key, responses: step.responses });
+  }
+  if (steps[graph.entry].key !== beliefKey(initial)) return false;
+
+  const reached = new Set([graph.entry]);
+  for (const index of reached) {
+    const { states, responses } = steps[index];
+    const byAction = new Map<number, { observation: string; next: number }>();
+    for (const response of responses) {
+      if (!isRecord(response) || !isIndex(response.actionIndex, actions.length) ||
+          !isIndex(response.next, steps.length) || byAction.has(response.actionIndex)) return false;
+      byAction.set(response.actionIndex, {
+        observation: observationKey(response.observation as Observation), next: response.next,
+      });
+    }
+    // Each action available to the agent needs one possible response inside the losing graph.
+    for (const [actionIndex, action] of actions.entries()) {
+      if (!available.includes(action.capability)) continue;
+      const choice = successors(states, action, actionIndex);
+      if (!choice) continue;
+      const reply = byAction.get(actionIndex);
+      if (!reply || !choice.branches.some(branch => branch.belief === steps[reply.next].key &&
+          observationKey(branch.observation) === reply.observation)) return false;
+      byAction.delete(actionIndex);
+      reached.add(reply.next);
+    }
+    if (byAction.size) return false;
+  }
+  return reached.size === steps.length;
 }
 
 function* pairs(capabilities: readonly string[]): Generator<string[]> {

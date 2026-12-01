@@ -1,0 +1,25 @@
+{
+  "initial": ["draft"],
+  "goal": "saved",
+  "actions": [
+    {
+      "capability": "write",
+      "edges": [
+        { "from": "draft", "to": "draft", "observation": "ACK" },
+        { "from": "draft", "to": "saved", "observation": "ACK" }
+      ]
+    },
+    {
+      "capability": "read",
+      "edges": [
+        { "from": "draft", "to": "draft", "observation": { "id": "record-17", "saved": false } },
+        { "from": "saved", "to": "saved", "observation": { "id": "record-17", "saved": true } }
+      ]
+    }
+  ],
+  "available": ["write", "read"],
+  "trace": [
+    { "actionIndex": 0, "observation": "ACK" },
+    { "actionIndex": 1, "observation": { "saved": true, "id": "record-17" } }
+  ]
+}

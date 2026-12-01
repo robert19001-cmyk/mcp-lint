@@ -25,7 +25,6 @@ const RETRY_FORBIDDEN = /\b(?:do not|don't|must not|never|should not|cannot safe
 const OUTCOME_UNKNOWN = /\b(?:may|might|could) (?:have )?(?:already )?(?:been |be )?(?:applied|processed|executed|charged|sent|created|completed|committed|succeeded|gone through)\b|\b(?:status|outcome|result) (?:is )?(?:unknown|uncertain|unclear)\b|\bunknown whether\b|\bcould not (?:confirm|verify) (?:whether|if)\b|\bin an unknown state\b/i;
 /** The message says the operation definitely did not happen. */
 const NOT_APPLIED = /\b(?:no changes? (?:were|was) made|nothing was (?:changed|charged|sent|created|written)|was not (?:applied|processed|executed|charged|sent|created)|has not been (?:applied|processed|charged|sent|created)|rolled back|not executed)\b/i;
-const IDEMPOTENCY = /\b(?:idempotency[- _]?key|idempotent|safe to retry|request[_ -]?id\b[^.]{0,30}\bretry)\b/i;
 
 /** A person must act: grant, approve, pay, sign in interactively. */
 const HUMAN = /\b(?:administrator|admin(?:s)? (?:must|needs? to|has to|should)|ask (?:the|your) (?:user|admin|administrator|owner)|(?:the )?user (?:must|needs? to|has to|should)|requires? (?:human|manual|user|admin) (?:approval|action|intervention|review)|approval (?:is )?required|needs? (?:approval|to be approved)|contact (?:support|your (?:admin|administrator|organization|workspace owner))|grant (?:access|permission|the app)|(?:upgrade|change) (?:your )?(?:plan|subscription|billing)|(?:add|update) (?:a )?payment method|billing (?:issue|required|limit)|insufficient (?:credits|balance|funds|quota)|quota exceeded|exceeded (?:your |the )?(?:\w+ ){0,3}quota|consent (?:is )?required|re-?authori[sz]e (?:the )?(?:app|integration) in)\b/i;
@@ -52,7 +51,6 @@ export const signals = {
   retryForbidden: (text: string) => first(RETRY_FORBIDDEN, text),
   outcomeUnknown: (text: string) => first(OUTCOME_UNKNOWN, text),
   notApplied: (text: string) => first(NOT_APPLIED, text),
-  idempotency: (text: string) => first(IDEMPOTENCY, text),
   human: (text: string) => first(HUMAN, text),
   fixArguments: (text: string) => first(FIX_ARGUMENTS, text),
   transient: (text: string) => first(TRANSIENT, text),
@@ -70,7 +68,7 @@ export function httpStatus(text: string): number | null {
 }
 
 const NEGATION_BEFORE = /\b(?:do not|don't|never|must not|should not|cannot|can't|instead of|not)\s+(?:\w+\s+){0,3}$/i;
-const STATUS_TOOL = /(?:^|[_.-])(?:get|status|check|list|find|lookup|search|read|fetch|retrieve|describe|show|verify|query|view)(?:$|[_.-])/i;
+const STATUS_TOOL = /(?:^|[_.-])(?:get|status|check|list|find|lookup|search|read|fetch|retrieve|describe|show|verify|query|view|inspect)(?:$|[_.-])/i;
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
