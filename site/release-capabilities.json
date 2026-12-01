@@ -1,40 +1,47 @@
 {
-  "verifiedVersion": "1.0.4",
+  "verifiedVersion": "1.1.0",
   "capabilities": [
     {
       "id": "schema",
       "title": "Schema validation",
-      "text": "Check tool inputs and outputs for unsupported or invalid schema constructs."
+      "text": "Check tool inputs and outputs for unsupported or invalid schema constructs.",
+      "since": "1.0.4"
     },
     {
       "id": "compatibility",
       "title": "Client compatibility",
-      "text": "Scan with client-specific rule profiles and inspect the rule behind each finding."
+      "text": "Scan with client-specific rule profiles and inspect the rule behind each finding.",
+      "since": "1.0.4"
     },
     {
       "id": "recovery",
       "title": "Recovery analysis",
-      "text": "Score saved error replies for missing next steps, unreachable tools, and timeout signals."
+      "text": "Score saved error replies for missing next steps, unreachable tools, and timeout signals.",
+      "since": "1.0.4"
     },
     {
       "id": "fixes",
       "title": "Safe fixes",
-      "text": "Preview edits with fix --dry-run. Only rules marked safe are applied by the fixer."
+      "text": "Preview edits with fix --dry-run. Only rules marked safe are applied by the fixer.",
+      "since": "1.0.4"
     },
     {
       "id": "regressions",
       "title": "Regression checks",
-      "text": "Compare findings across saved snapshots and flag newly introduced errors."
+      "text": "Compare findings across saved snapshots and flag newly introduced errors.",
+      "since": "1.0.4"
     },
     {
       "id": "ci",
       "title": "CI/CD integration",
-      "text": "Run the CLI or GitHub Action on a committed tool definition and use its exit status."
+      "text": "Run the CLI or GitHub Action on a committed tool definition and use its exit status.",
+      "since": "1.0.4"
     },
     {
       "id": "reporting",
       "title": "Local reporting",
-      "text": "Export an audit report in JSON, Markdown, HTML, SARIF, or terminal format."
+      "text": "Export an audit report in JSON, Markdown, HTML, SARIF, or terminal format.",
+      "since": "1.0.4"
     },
     {
       "id": "recovery-v2",
@@ -47,6 +54,12 @@
       "title": "Recorded response validation",
       "text": "Check saved tool call results against declared output schemas.",
       "since": "1.1.0"
+    },
+    {
+      "id": "outcome-model",
+      "title": "Finite-state recovery models",
+      "text": "Analyze a supplied model of actions and observations with the optional mcp-lint/outcome SDK. Inspect a recovery strategy, a counterexample or a bounded capability search.",
+      "since": "1.2.0"
     }
   ]
 }

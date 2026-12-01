@@ -33,7 +33,7 @@ Next: mcp-lint explain no-required-false
 
 <!-- mcp-lint-release:start -->
 
-**MCP-Lint 1.1.0** · `npx mcp-lint@1.1.0`
+**MCP-Lint 1.2.0** · `npx mcp-lint@1.2.0`
 
 - **Schema validation** — Check tool inputs and outputs for unsupported or invalid schema constructs.
 - **Client compatibility** — Scan with client-specific rule profiles and inspect the rule behind each finding.
@@ -44,6 +44,7 @@ Next: mcp-lint explain no-required-false
 - **Local reporting** — Export an audit report in JSON, Markdown, HTML, SARIF, or terminal format.
 - **Recovery assessments** — Inspect the evidence, retry safety, and suggested next step for a recorded tool failure.
 - **Recorded response validation** — Check saved tool call results against declared output schemas.
+- **Finite-state recovery models** — Analyze a supplied model of actions and observations with the optional mcp-lint/outcome SDK. Inspect a recovery strategy, a counterexample or a bounded capability search.
 
 See [the rule catalog](https://mcp-lint-alpha.vercel.app/rules/) and [the changelog](CHANGELOG.md).
 
@@ -569,6 +570,37 @@ const diagnostics = engine.lint(tools);
 // Fix
 const fixed = applyFixes(tools, diagnostics);
 ```
+
+### Finite-state recovery models
+
+Use the optional `mcp-lint/outcome` entry point to check a hypothetical operation with explicit string state IDs, JSON observations and a single goal. Each edge declares one possible outcome of an action. Actions with the same capability can still represent different decisions.
+
+```typescript
+import { recoveryGraph, minimalCapabilityChanges, type OutcomeAction } from 'mcp-lint/outcome';
+
+const actions: OutcomeAction[] = [
+  { capability: 'check', edges: [
+    { from: 'draft', to: 'draft', observation: { saved: false } },
+    { from: 'saved', to: 'saved', observation: { saved: true } },
+  ] },
+  { capability: 'restore', edges: [
+    { from: 'saved', to: 'draft', observation: 'restored' },
+  ] },
+];
+const possible = ['draft', 'saved'];
+const result = recoveryGraph(possible, 'draft', actions, ['check', 'restore']);
+if (result.guaranteed) {
+  console.log(result.worstCaseSteps); // 2: inspect, then restore only when saved
+}
+const changes = minimalCapabilityChanges(possible, 'draft', actions, ['restore']);
+console.log(changes.solutions); // [['check']]
+```
+
+A guarantee requires a finite strategy reaching the goal for every declared outcome from every possible initial state. Start at `strategy.entry`, select the catalogue action by `actionIndex`, then follow the branch matching the observed JSON value to its `next` step. Object member order is immaterial and array order is significant. A terminal step has a null action index. Ties follow catalogue order.
+
+For an unresolved model, `counterexample.steps` records one obstructing response for every applicable action. A response can lead to a dead end or back to an earlier belief. The solver considers up to 4,096 reachable sets of possible states per evaluation and throws a `RangeError` above that limit. Model completeness determines how the result applies to a real system.
+
+Capability search checks the current set, then single additions and pairs from the catalogue. The default budget is 64 evaluations, configurable from 1 to 128 through `{ maxEvaluations }`. An `evaluation-limit` result can contain some proven minimal solutions. A `not-found-within-two` result exhausts the single and paired additions.
 
 ---
 

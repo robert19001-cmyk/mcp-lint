@@ -24,7 +24,34 @@ let round;
 let argv;
 let exitCode;
 
-afterEach(() => {
+// Isolation: each case's dynamic import is tracked and drained BEFORE teardown, so a
+// timed-out evaluation cannot keep running and hit the next case's shared `command`/fetch.
+// The drain bound stays below Vitest's default 10s hook timeout; test timeouts are unchanged.
+const DRAIN_MS = 8_000;
+let outstanding;
+let poisoned;
+
+function load() {
+  const evaluation = import('../scripts/release-publish.mjs');
+  outstanding = evaluation.then(() => undefined, () => undefined);
+  return evaluation;
+}
+
+async function drain() {
+  const pending = outstanding;
+  outstanding = undefined;
+  if (!pending) return true;
+  let timer;
+  const settled = await Promise.race([
+    pending.then(() => true),
+    new Promise(resolve => { timer = globalThis.setTimeout(() => resolve(false), DRAIN_MS); }),
+  ]);
+  globalThis.clearTimeout(timer);
+  return settled;
+}
+
+afterEach(async () => {
+  const drained = await drain();
   if (round) rmSync(round, { recursive: true, force: true });
   if (argv) process.argv = argv;
   process.exitCode = exitCode;
@@ -32,9 +59,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   command.mockReset();
+  if (!drained) {
+    poisoned = 'A previous case left release-publish.mjs evaluating after teardown; later results would be cross-contaminated';
+  }
+  if (poisoned) {
+    // Fail closed (re-applied after every later teardown): a still-running import must never
+    // reach real fetch or real writes.
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('Leaked release-publish import after teardown'); }));
+    command.mockImplementation(() => { throw new Error('Leaked release-publish import after teardown'); });
+  }
+  if (!drained) throw new Error(poisoned);
 });
 
 function fixture(stage, resume, attempt = '1') {
+  if (poisoned) throw new Error(poisoned);
   round = mkdtempSync(join(tmpdir(), 'release-publish-'));
   argv = process.argv;
   exitCode = process.exitCode;
@@ -115,7 +153,7 @@ function mockPlatforms({ integrity, manifestDigest }, {
 describe('resume-only release publication', () => {
   it('reconciles a timed-out npm publish and submits it only once', async () => {
     mockPlatforms(fixture('npm', 'false'), { ambiguousNpm: true });
-    await import('../scripts/release-publish.mjs');
+    await load();
     expect(command.mock.calls.map(([exe, args]) => [exe, args[0]])).toEqual([
       ['npm', 'publish'], ['gh', 'release'], ['gh', 'release'],
     ]);
@@ -123,7 +161,7 @@ describe('resume-only release publication', () => {
 
   it.each([['true', '1'], ['false', '2']])('waits for npm and never publishes on resume=%s/attempt=%s', async (resume, attempt) => {
     mockPlatforms(fixture('npm', resume, attempt));
-    await import('../scripts/release-publish.mjs');
+    await load();
     expect(command.mock.calls.map(([exe, args]) => [exe, args[1]])).toEqual([
       ['gh', 'create'], ['gh', 'upload'],
     ]);
@@ -133,7 +171,7 @@ describe('resume-only release publication', () => {
     mockPlatforms(fixture('npm', 'true'), { npmVisibleOn: Infinity });
     const quiet = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
-      await import('../scripts/release-publish.mjs');
+      await load();
       expect(process.exitCode).toBe(75);
       expect(command).not.toHaveBeenCalled();
     } finally {
@@ -143,13 +181,13 @@ describe('resume-only release publication', () => {
 
   it('never submits Registry again on explicit resume even before its entry appears', async () => {
     mockPlatforms(fixture('registry', 'true'), { npmVisibleOn: 0, initialGitHub: true, registryVisibleOn: 3 });
-    await import('../scripts/release-publish.mjs');
+    await load();
     expect(command).not.toHaveBeenCalled();
   });
 
   it('stops immediately on observed npm with different bytes', async () => {
     mockPlatforms({ ...fixture('npm', 'true'), integrity: 'sha512-wrong' }, { npmVisibleOn: 0 });
-    await expect(import('../scripts/release-publish.mjs')).rejects.toThrow('Same npm version has different bytes');
+    await expect(load()).rejects.toThrow('Same npm version has different bytes');
     expect(command).not.toHaveBeenCalled();
   });
 });

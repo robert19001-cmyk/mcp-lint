@@ -101,7 +101,7 @@ function fixture({ ambiguousStage = false, alreadyStaged = false, recovery = fal
       encoding: 'utf8',
       timeout: 10_000,
       env: {
-        PATH: bin + delimiter + process.env.PATH, HOME: directory,
+        PATH: bin + delimiter + process.env.PATH, HOME: directory, TMPDIR: directory,
         RELEASE_ENABLED: 'true', GITHUB_ACTIONS: 'true',
         GITHUB_REPOSITORY: 'robert19001-cmyk/mcp-lint', GITHUB_REF: 'refs/heads/main',
         GITHUB_SHA: recovery ? workflowSha : releaseCommit,

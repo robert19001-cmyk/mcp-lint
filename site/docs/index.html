@@ -188,6 +188,8 @@ const findings = engine.lint(tools);
 console.log(findings);
 process.exitCode = findings.some(item =&gt; item.severity === 'error') ? 1 : 0;</code></pre>
           </figure>
+          <h3>Finite-state recovery models</h3>
+          <p>Import <code>recoveryGraph</code> from <code>mcp-lint/outcome</code> to check whether an agent can reach a goal from every supplied initial state using the observations its actions return. <code>minimalCapabilityChanges</code> searches for capability additions within a bounded budget. Both functions run locally on the model you provide. See the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#finite-state-recovery-models">SDK example and model limits</a>.</p>
           <p>See the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#programmatic-api">programmatic API</a> for file loading and safe fixes, and the <a href="https://github.com/robert19001-cmyk/mcp-lint/blob/v%VITE_MCP_LINT_VERSION%/README.md#mcp-server">MCP server setup</a> for exposing linter tools over MCP.</p>
         </section>
 

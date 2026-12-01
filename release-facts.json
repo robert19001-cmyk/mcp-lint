@@ -1,150 +1,154 @@
 {
   "mode": "candidate",
-  "base_version": "1.0.4",
+  "base_version": "1.1.0",
   "unit_tests_passed": true,
   "spec_dev_passed": true,
   "validation_passed": true,
   "release_audit_passed": true,
-  "unit_tests": 405,
-  "spec_cases": 117,
+  "unit_tests": 431,
+  "spec_cases": 66,
   "prior_catalog": {
-    "version": "1.0.4",
+    "version": "1.1.0",
     "rules": [
       {
         "id": "agent/no-unreachable-instruction",
-        "definition": "1642a8ab6a6ddea4b0b1b9389c5f7febd0708135030a410860d975f30e77d2af"
+        "definition": "27add9ce93d9d2af9d12431ec687a3c085a33ce7e342df0b68bf2d340d00cd52"
       },
       {
         "id": "annotations/destructive-unmarked",
-        "definition": "a5d0bfe4a21eaa0a94319741dfa188e77b51e0ecd8a20497af3021bea4abb70c"
+        "definition": "e7bba845379e5855c4061d8fddf08f69c9b5532c105185b369e8c1ef283878b0"
       },
       {
         "id": "annotations/readonly-conflict",
-        "definition": "67d54841881a4a49dd4db763942a42aa2055afc785d2237230674e5ffb3c8b80"
+        "definition": "efb8869cdb75a46965eed4ea8e58e6f3c47b5cc3989e80e90a2b7dd9c744fbd0"
       },
       {
         "id": "claude/no-type-array",
-        "definition": "308f78b0cb3af8bbda65391372d4e824df98bda5700bb973f4317d0c288c274c"
+        "definition": "1c4b42d2cc930b9bd17f325cf72b0b7450671e770d4d808f169ff87449c1baf2"
       },
       {
         "id": "cline/description-max-length",
-        "definition": "220b2ee5db7034f94400d8b321edfb3215785925bd360fdfdf4749a4e1a5c96c"
+        "definition": "e989a7251122047a4b5c56ae6e4c97547b6bbf990cf023480d9f0267e3d045ec"
       },
       {
         "id": "continue/no-default-values",
-        "definition": "938ea41da7a17c10cecd33702c3528a0b08eecec6908f25d33ef2ffe767f1db3"
+        "definition": "fdd867cb74823c79139a5faa66b6692ad7d5060f78d01578ed00fcde47f6acab"
       },
       {
         "id": "cursor/no-default-without-type",
-        "definition": "5de393ac133b33b17c761b99804b1c7ab8bbd2c25c09f23d7aa8e55805c5b802"
+        "definition": "7a78c87bc1c71506eaa04517e1d85891499c20a02a539c2feb6b1279c20eac03"
       },
       {
         "id": "cursor/no-missing-title",
-        "definition": "0237ffda5ecb86821ce8a4ba7975c6af408037d04826ad37148ec4ae986cb7cd"
+        "definition": "40b2860d935173cb832100c46061441d6241d5cd933ca8737beafada21945e87"
       },
       {
         "id": "description-exists",
-        "definition": "db14c70a5b557f7adc223ce84dd9a4183c6b954779e8db6e66c60ae9fe9aa177"
+        "definition": "02ba602e8c3736ddad33deb42cf6856fd56c45cc55ec693161c9e97b56ffa780"
       },
       {
         "id": "gemini/no-nested-objects",
-        "definition": "001213dfe29fcc3e015029a6d4b26ae8b36ac8b637fb5fbbc2daa8b5dc841e36"
+        "definition": "4993cebf189aa68f9e713978e93e967fc13eed50281157b54d017d958ef35332"
       },
       {
         "id": "gemini/no-optional-without-default",
-        "definition": "59373f27e19e1ea1f8e986ac1fe3478bddb24662edd2a6806aad600f49367723"
+        "definition": "8c6c38f7c239decff9893c53728c62ea8b18a04755226d49a690f10ab251061d"
       },
       {
         "id": "max-depth",
-        "definition": "cf9aba3e81397eb164707dccaca9eec6afbdf6d19eaa16c2acca46d5953a9eba"
+        "definition": "b34f68a04d42ff64b0e261df6a03cd8e7690ed6818436e72f37ff8161c0076b7"
       },
       {
         "id": "no-content-encoding",
-        "definition": "6b9dad2bdc0e76173331ee2b15a587435bc9ba6a62fdef65e7bb2601c81a6334"
+        "definition": "07cad5150b76f153a50571d03f0c6468f3cd329b1bc3a7a4665cfd292b831c65"
       },
       {
         "id": "no-empty-enum",
-        "definition": "4f2378d71e5a836f1e12b5b49e733627657470e9fcfca3be880b802be22b37de"
+        "definition": "82ed2c911f51bd5a69451157dcdbff42b3ed060b1416a400bc9f5663665c03f0"
       },
       {
         "id": "no-recursive-refs",
-        "definition": "9abd252a7dfc944f4911e8d2ff22192381ba679dfb75281376fac7e04f9e87a5"
+        "definition": "83ac211c19e95e9b31567ababff3f8544f2a1f63b019d6a0e956f5b57b3a27fa"
       },
       {
         "id": "no-required-false",
-        "definition": "23ec5b3c8012fb62716e20479d2c16fac5caff6ae21f20404fc49d9b87bdb157"
+        "definition": "b67082d634f0265fb617f2e7634abca8935a5710620010ab5bc4be0e6972fe92"
       },
       {
         "id": "no-unsupported-formats",
-        "definition": "3c3700c7b7e513d34e248603bc69b23bc428f4095b0443bb5795933ba7abc9fc"
+        "definition": "67793854ec50dbc37d549ecbf62604ad76a92a57b5f4b7b16b3e819b5d428eb3"
       },
       {
         "id": "openai/no-additional-properties",
-        "definition": "5bddb59e7633fbaf94ce979cdce6f90d09ae28bcb07745aef2c571349d01ee98"
+        "definition": "05beab53f54a1cbf9d3b44487c60308f4d843281feb316a5f3af087e100f86e7"
       },
       {
         "id": "openai/strict-types",
-        "definition": "552209ad7f56ea07f4d245bc00190db62760b21fa3c2fb573b95b1a9dafad102"
+        "definition": "d087f9644007a607c0071f775403f886f6ebdb4e159de5ea28ba4d76c9e28f1d"
       },
       {
         "id": "prompt/argument-description",
-        "definition": "1733e48982e2da2e56179781d6d9693a718b176c409d0e0666052fa54dbc9c3a"
+        "definition": "5c38f68ea42febaf94cdb12c1ca3e98c6a23b6c01f9c64935e2039a953fcecf1"
       },
       {
         "id": "prompt/argument-name",
-        "definition": "4ed9446f682087b0a9f0d5b4acc8162504391b513ff0505cb746f2e6d7ba9eda"
+        "definition": "0436695b6ae8c23b8f2b6dd49e4ec9e83b9d87f74b052bcc9f22a7ac3d054bfb"
       },
       {
         "id": "prompt/description",
-        "definition": "599ca9685fd5fdd17a032036dc2388637e6587c28edbfe223f3b9c854e74d68d"
+        "definition": "ab3e054fc4e2c6d52366579b544d6667ead94a7f210a1c0c0a136276bb86696f"
       },
       {
         "id": "prompt/name",
-        "definition": "06ce9662f21d0e8e3eba02513debf2e4675282ef517189c8cc0279e1b8290679"
+        "definition": "dd82a943ad1889120b88332623ecc26c55f2d7411be6521547b3974b61061d1c"
       },
       {
         "id": "resource/description",
-        "definition": "8ced9ed04b82010f6a4065c72220dbdbf96d47788abbf009408f865e4ed9d576"
+        "definition": "2a2c13fcdfb1bda7f6f240fbaa4005b9dbea9eac51bad83d24f35593c2e9cff2"
       },
       {
         "id": "resource/name",
-        "definition": "883a4f86c66dc3ee3addeb960e16883154879120803d3725afae233be19a9c5e"
+        "definition": "5931d4940423134c1980bd957199637fd019749d99b86c790566b6d5641ad002"
       },
       {
         "id": "resource/uri",
-        "definition": "e3a5f5fc6c86f39ad5f29e95ae863b37495875ff58f6457e61c5eb249aec7c5a"
+        "definition": "b181065e22029a5320825e9da47db0f5bacc6228332ddd04b761cd45a7289655"
+      },
+      {
+        "id": "schema/root-object",
+        "definition": "923f42f9983524541bdd97f395da183069ff8964b3f72696b2d73af523779c5e"
       },
       {
         "id": "tool-name/client-safe",
-        "definition": "30623bbcf5f37cf56b8d602b74a10ae23df883ead2c15fc726286d4e5e393005"
+        "definition": "7b22a8b31a2cc893ccede1f1becc9e935e2cf7e6d699fac970adcbf2c40b367a"
       },
       {
         "id": "tool-name/duplicate",
-        "definition": "56cd2e13f293748d1d1efe65b998c4d15c42722447b20fddea403d8030f365f9"
+        "definition": "87699e509ee0ab35fb6fa05bd54f5f967b59276c6d1f9f1a2e384b42549456b7"
       },
       {
         "id": "tool-name/server-collision",
-        "definition": "df5ea683306f01da7183baf09b7b536822aa7be384c091b92e2b6dc781e38d15"
+        "definition": "ed4056d4c00a47cae90e825afe3f3dc560255703432f2408a5196e630d02399a"
       },
       {
         "id": "valid-json-schema-subset",
-        "definition": "862c90e98d341c49cef798bda05e5254032c4020e646c074c119071d3e0c8dc1"
+        "definition": "dcda1478818e159462ae176edaa6c99d59722a00bf2356be293358a0539c618f"
       },
       {
         "id": "vscode/max-params",
-        "definition": "5cbb7239e4614b6c8d239f168328da48a36922b416954df57c48c651d05c1ce3"
+        "definition": "549237d8119a2ed62da710d6797622a5e3868e3a5fe280ed3ed8ab019b26add3"
       },
       {
         "id": "windsurf/no-union-types",
-        "definition": "fbffe077647052150c86f181fb69f3c1131d5692faae51964231bc8a266dfb03"
+        "definition": "f416dbe7444c792c7f76be052dcad244fcdf0f88612a512e53cb5df3a24996b6"
       }
     ]
   },
   "approved_capabilities": [
-    "recovery-v2",
-    "response-validation"
+    "outcome-model"
   ],
   "limitations": [
-    "Recovery assessments apply to the supplied records. Specification conformance alone does not demonstrate recovery by a live agent."
+    "Recovery assessments apply to the supplied records. Specification conformance alone does not demonstrate recovery by a live agent.",
+    "Outcome analysis covers only the supplied finite model and declared observations. A modeled recovery guarantee does not establish the success rate of a live agent. Capability search considers at most two additions and is bounded by its evaluation budget."
   ]
 }

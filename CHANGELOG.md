@@ -1,4 +1,12 @@
-## [Unreleased]
+## [1.2.0] — 2026-11-30
+
+### Added
+
+- Add the opt-in `mcp-lint/outcome` SDK entry point for finite-state recovery strategies, counterexamples and bounded capability recommendations.
+
+### Fixed
+
+- Update the locked MCP SDK dependency `cross-spawn` to 7.1.2 for the Windows batch-file argument handling fix (GHSA-ghv9-86vm-4v8m).
 
 ## [1.1.0] — 2026-11-30
 

@@ -19,6 +19,7 @@ const art: Record<string, string> = {
   ci: 'M10 32h13m8 0h12m8 0h12M23 28v8m8-8v8m12-8v8m8-8v8M29 19l7-5 7 5-7 5z',
   reporting: 'M20 13h26l9 9v31H20zM46 13v10h9M27 30h21m-21 7h21m-21 7h13',
   'recovery-v2': 'M13 32h16l12-12h15M29 32l12 13h15M51 15l5 5-5 5M50 41l8 8m0-8-8 8',
+  'outcome-model': 'M13 28h8v8h-8zM21 32h8l12-13h7m-19 13 12 13h7M48 15h8v8h-8zM48 41h8v8h-8z',
   'response-validation': 'M17 14h24l9 9v12m-9-21v9h9M17 14v38h15M24 28h16m-16 7h11M42 43l5 5 10-11',
 };
 const marks = {
