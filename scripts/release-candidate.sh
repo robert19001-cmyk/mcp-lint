@@ -134,7 +134,7 @@ tar -czf "$output/site-dist.tgz" -C site/dist .
 
 if [[ "$mode" == "package" ]]; then
   grep -Fq "## [$version] " CHANGELOG.md
-  node scripts/release-notes.mjs "$version" > "$output/release-notes.md"
+  node scripts/release-notes.mjs "$version" "$output/product-release.json" > "$output/release-notes.md"
   test -s "$output/release-notes.md"
 else
   printf '%s\n' "Site update at $commit" > "$output/release-notes.md"

@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fetchReleaseJson, retryReleaseRead } from './release-retry.mjs';
+import { verifyPublishedMetadata, verifyPublishedReleaseNotes } from './product-sync.mjs';
 
 const repository = 'robert19001-cmyk/mcp-lint';
 const serverName = 'io.github.robert19001-cmyk/mcp-lint';
@@ -14,8 +15,44 @@ const sha256 = data => createHash('sha256').update(data).digest('hex');
 const approvedFiles = ['package.tgz', 'server.json', 'release-notes.md', 'product-release.json', 'site-dist.tgz'];
 const operationsPaths = /^(?:\.github\/workflows\/release(?:-resume)?\.yml|RELEASE\.md|scripts\/release-(?:approved-artifact|journal|publish|retry|vercel)\.mjs|(?:tests\/|scripts\/)release-(?:approved-artifact|journal|publish(?:-resume)?|retry|vercel)\.(?:test|check)\.mjs)$/;
 
+export function verifyArtifactFiles(read, { hashes, integrity, commit, version }) {
+  const metadata = {};
+  for (const file of approvedFiles) {
+    const bytes = read(file);
+    assert.equal(sha256(bytes), hashes[file], file + ' changed');
+    if (file === 'package.tgz') {
+      assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), integrity, 'RC tarball changed');
+    }
+    if (file === 'product-release.json' || file === 'server.json') {
+      metadata[file] = JSON.parse(bytes);
+    }
+  }
+  const product = metadata['product-release.json'];
+  assert.equal(product.commit, commit, 'Product manifest commit differs from approved candidate');
+  assert.equal(product.version, version, 'Product manifest version differs from approved candidate');
+  assert.equal(product.name, 'mcp-lint', 'Product manifest names a different package');
+  assert.equal(product.registryName, serverName, 'Product manifest names a different Registry entry');
+  const server = metadata['server.json'];
+  assert.equal(server.name, serverName, 'Registry manifest names a different server');
+  assert.equal(server.version, version, 'Registry manifest version differs from approved candidate');
+  assert.ok(Array.isArray(server.packages) && server.packages.some(item => item.registryType === 'npm' &&
+    item.identifier === product.name && item.version === version), 'Registry manifest lacks the approved npm package');
+  return server;
+}
+
 export function verifyOperationsDiff(paths) {
   assert.ok(paths.every(path => operationsPaths.test(path)), 'Main contains product changes after the release commit.');
+}
+
+export function verifyGitHubRelease(release, { version, commit, integrity }, manifestSha, product) {
+  assert.equal(release.tag_name, 'v' + version, 'GitHub Release tag differs from approved release');
+  assert.equal(release.draft, false, 'GitHub Release is a draft');
+  assert.equal(release.prerelease, false, 'GitHub Release is a prerelease');
+  assert.ok(release.body?.includes('Candidate: ' + commit + ' (' + integrity + ')'),
+    'GitHub Release belongs to another candidate');
+  assert.equal(release.assets?.find(asset => asset.name === 'manifest.json')?.digest, 'sha256:' + manifestSha,
+    'GitHub Release manifest digest differs from approved release');
+  verifyPublishedReleaseNotes(product, release.body);
 }
 
 export function verifyRun(run, jobsPage, id, expectedSha) {
@@ -78,17 +115,13 @@ async function main(g) {
   const read = name => readFileSync(join(artifact, name));
   const rawManifest = read('manifest.json');
   const manifestSha = sha256(rawManifest);
-  const { commit, version, mode, hashes, integrity } = JSON.parse(rawManifest);
+  const parsed = JSON.parse(rawManifest);
+  const { commit, version, mode, integrity } = parsed;
   assert.equal(commit, g.ORIGINAL_SHA);
   assert.equal(mode, 'package');
   assert.match(version, versionPattern);
-  for (const file of approvedFiles) assert.equal(sha256(read(file)), hashes[file], file + ' changed');
-  assert.equal('sha512-' + createHash('sha512').update(read('package.tgz')).digest('base64'), integrity);
+  const approvedServer = verifyArtifactFiles(read, parsed);
   const product = JSON.parse(read('product-release.json'));
-  assert.equal(product.commit, commit);
-  assert.equal(product.version, version);
-  assert.equal(product.registryName, serverName);
-  assert.equal(product.name, 'mcp-lint');
 
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
   assert.equal(git('rev-parse', 'HEAD').trim(), g.GITHUB_SHA);
@@ -112,11 +145,7 @@ async function main(g) {
   const tagged = ref.object.type === 'tag' ? (await gh('/git/tags/' + ref.object.sha)).object : ref.object;
   assert.equal(tagged.type, 'commit');
   assert.equal(tagged.sha, commit);
-  assert.equal(release.tag_name, tag);
-  assert.equal(release.draft, false);
-  assert.equal(release.prerelease, false);
-  assert.ok(release.body.includes('Candidate: ' + commit + ' (' + integrity + ')'));
-  assert.equal(release.assets.find(asset => asset.name === 'manifest.json')?.digest, 'sha256:' + manifestSha);
+  verifyGitHubRelease(release, parsed, manifestSha, product);
   assert.equal(npm.name, 'mcp-lint');
   assert.equal(npm.version, version);
   assert.equal(npm.dist.integrity, integrity);
@@ -126,6 +155,7 @@ async function main(g) {
   assert.ok(registry.server.packages?.some(pkg => pkg.registryType === 'npm' &&
     pkg.identifier === 'mcp-lint' && pkg.version === version));
   assert.equal(registry._meta?.['io.modelcontextprotocol.registry/official']?.status, 'active');
+  verifyPublishedMetadata(product, npm, registry, approvedServer);
   writeFileSync(proofPath, JSON.stringify({
     commit, workflowSha: g.GITHUB_SHA, manifestSha, version, runId: g.ORIGINAL_RUN_ID,
   }) + '\n', { flag: 'wx', mode: 0o600 });
