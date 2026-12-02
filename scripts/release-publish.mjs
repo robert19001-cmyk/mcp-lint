@@ -6,6 +6,8 @@ import { join, resolve } from 'node:path';
 import {
   fetchReleaseJson, ReleaseReadExhausted, retryReleaseRead, TemporaryReleaseReadError,
 } from './release-retry.mjs';
+import { verifyArtifactFiles } from './release-approved-artifact.mjs';
+import { verifyReleaseLimitations } from './product-sync.mjs';
 
 const [path, stage, publisher] = process.argv.slice(2);
 const repository = 'robert19001-cmyk/mcp-lint';
@@ -28,31 +30,23 @@ function read(name) {
   return readFileSync(join(directory, name));
 }
 
-function digest(buffer, algorithm, encoding) {
-  return createHash(algorithm).update(buffer).digest(encoding);
-}
-
 function report(message) {
   console.log(message);
   if (g.GITHUB_STEP_SUMMARY) appendFileSync(g.GITHUB_STEP_SUMMARY, '- ' + message + '\n');
 }
 
-assert.equal(digest(read('manifest.json'), 'sha256', 'hex'), g.MANIFEST_SHA, 'RC manifest changed');
-const { commit, version, mode, integrity, hashes } = JSON.parse(read('manifest.json'));
+const manifestBytes = read('manifest.json');
+assert.equal(createHash('sha256').update(manifestBytes).digest('hex'), g.MANIFEST_SHA, 'RC manifest changed');
+const manifest = JSON.parse(manifestBytes);
+const { commit, version, mode, integrity } = manifest;
 assert.equal(commit, g.GITHUB_SHA);
 assert.equal(mode, g.RELEASE_MODE);
 assert.match(commit, /^[0-9a-f]{40}$/);
 assert.match(version, /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
 assert.ok(['package', 'site-only'].includes(mode));
-for (const file of ['package.tgz', 'server.json', 'release-notes.md', 'product-release.json', 'site-dist.tgz']) {
-  assert.equal(digest(read(file), 'sha256', 'hex'), hashes[file], file + ' changed');
-}
-assert.equal('sha512-' + digest(read('package.tgz'), 'sha512', 'base64'), integrity, 'RC tarball changed');
-const server = JSON.parse(read('server.json'));
-assert.equal(server.name, serverName);
-assert.equal(server.version, version);
-assert.ok(server.packages?.some((item) => item.registryType === 'npm' &&
-  item.identifier === packageName && item.version === version));
+const server = verifyArtifactFiles(read, manifest);
+const product = JSON.parse(read('product-release.json'));
+if (mode === 'package') verifyReleaseLimitations(product, read('release-notes.md').toString());
 
 const registryUrl = 'https://registry.modelcontextprotocol.io/v0.1/servers/' +
   encodeURIComponent(serverName) + '/versions/' + version;
@@ -175,6 +169,7 @@ async function githubReleaseState(timeoutMs) {
     assert.equal(release.tag_name, tag);
     assert.equal(release.draft, false);
     assert.ok(release.body?.includes(releaseLine), 'GitHub Release belongs to another candidate');
+    if (mode === 'package') verifyReleaseLimitations(product, release.body);
     if (!target) throw new TemporaryReleaseReadError('GitHub Release tag is not visible yet');
   }
   return { target, release };

@@ -37,8 +37,13 @@ Publication from a dispatch with `publish=true` or a release-facts change on
 Package releases publish the tested tarball through npm Trusted Publishing,
 verify the GitHub Release, publish the MCP Registry entry using GitHub OIDC, and
 then stage, verify and promote the Vercel artifact. Vercel promotion requires
-the tested digest and the current `main` SHA. For a partially completed release, the protected workflow reconciles the remote
-state before continuing. It records publish intent before submitting npm or
+the tested digest and the current `main` SHA. For a package release, the workflow
+rechecks the GitHub tag, release notes and manifest asset before staging and
+again after preview verification, immediately before promotion. New approved
+product manifests declare the GitHub notes format and require the synchronized
+limitations block. For a partially
+completed release, the protected workflow reconciles the remote state before
+continuing. It records publish intent before submitting npm or
 Registry changes. An accepted or uncertain submission is followed only by bounded
 read retries. Integrity or authorization failures stop recovery.
 

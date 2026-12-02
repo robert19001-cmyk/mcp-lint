@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { verifyArtifactFiles } from './release-approved-artifact.mjs';
 
 const repository = 'robert19001-cmyk/mcp-lint';
 const shaPattern = /^[0-9a-f]{40}$/;
@@ -185,9 +186,10 @@ async function main() {
   assert.ok(path && phases.includes(phase), 'Usage: release-journal.mjs CANDIDATE npm|registry [publisher]');
   const directory = resolve(path);
   const env = process.env;
-  const identity = journalIdentity(readFileSync(join(directory, 'manifest.json')), env);
-  const integrity = 'sha512-' + createHash('sha512').update(readFileSync(join(directory, 'package.tgz'))).digest('base64');
-  assert.equal(integrity, identity.integrity, 'Release tarball changed before journal checkpoint');
+  const read = name => readFileSync(join(directory, name));
+  const manifest = read('manifest.json');
+  const identity = journalIdentity(manifest, env);
+  verifyArtifactFiles(read, JSON.parse(manifest));
   assert.ok(env.GH_TOKEN, 'GitHub token missing');
   const mayWrite = await writeAllowed(identity, env.GH_TOKEN);
   const journal = createJournal(identity, {

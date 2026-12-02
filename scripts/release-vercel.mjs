@@ -5,23 +5,31 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmS
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fetchReleaseJson, retryReleaseRead, TemporaryReleaseReadError } from './release-retry.mjs';
+import { verifyGitHubRelease } from './release-approved-artifact.mjs';
+import { verifyPublishedMetadata, verifySiteContent } from './product-sync.mjs';
 
 const [directory, stage] = process.argv.slice(2);
 const g = process.env;
 const manifest = readFileSync(join(directory, 'manifest.json'));
-const { version, commit, hashes, integrity } = JSON.parse(manifest);
+const approved = JSON.parse(manifest);
+const { version, commit, hashes, integrity, mode } = approved;
 const productHash = hashes['product-release.json'];
 assert.match(productHash, /^[0-9a-f]{64}$/);
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const productRelease = readFileSync(join(directory, 'product-release.json'));
 assert.equal(sha256(productRelease), productHash);
-assert.equal(JSON.parse(productRelease).commit, commit);
-assert.equal(JSON.parse(productRelease).version, version);
+const product = JSON.parse(productRelease);
+assert.equal(product.commit, commit);
+assert.equal(product.version, version);
+const serverBytes = readFileSync(join(directory, 'server.json'));
+assert.equal(sha256(serverBytes), hashes['server.json'], 'Approved Registry manifest SHA-256');
+const approvedServer = JSON.parse(serverBytes);
 const productionHost = 'mcp-lint-alpha.vercel.app';
 const repo = 'robert19001-cmyk/mcp-lint';
 const packageName = 'io.github.robert19001-cmyk/mcp-lint';
 
 assert.ok(['stage', 'promote'].includes(stage));
+assert.ok(['package', 'site-only'].includes(mode));
 assert.equal(g.RELEASE_ENABLED, 'true');
 assert.equal(g.GITHUB_ACTIONS, 'true');
 assert.equal(g.GITHUB_REPOSITORY, repo);
@@ -31,6 +39,7 @@ assert.match(version, /^[0-9]+\.[0-9]+\.[0-9]+$/);
 assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
 assert.match(g.GITHUB_SHA, /^[0-9a-f]{40}$/);
 if (g.RELEASE_RECOVERY_PROOF) {
+  assert.equal(mode, 'package', 'Release recovery requires package mode');
   assert.equal(g.GITHUB_WORKFLOW_REF, repo + '/.github/workflows/release-resume.yml@refs/heads/main');
   assert.ok(g.RUNNER_TEMP, 'Release recovery requires the Actions runner temporary directory');
   const proofPath = realpathSync(g.RELEASE_RECOVERY_PROOF);
@@ -43,6 +52,8 @@ if (g.RELEASE_RECOVERY_PROOF) {
   assert.match(String(proof.runId), /^[1-9]\d*$/, 'Recovery proof has no approved run identifier');
 } else {
   assert.equal(g.GITHUB_SHA, commit);
+  assert.equal(sha256(manifest), g.MANIFEST_SHA, 'Vercel manifest differs from the approved candidate');
+  assert.equal(mode, g.RELEASE_MODE, 'Vercel mode differs from the approved workflow mode');
 }
 assert.match(g.VERCEL_PROJECT_ID, /^prj_[A-Za-z0-9]+$/);
 assert.match(g.VERCEL_TEAM_ID, /^team_[A-Za-z0-9]+$/);
@@ -73,10 +84,22 @@ function getDeployment(identifier) {
   return readJson(vercelUrl('/v13/deployments/' + identifier), vercelHeaders);
 }
 
+function readGitHub(path) {
+  return readJson('https://api.github.com/repos/' + repo + path, { Authorization: 'Bearer ' + g.GH_TOKEN });
+}
+
 async function verifyCurrentMain() {
-  const ref = await readJson('https://api.github.com/repos/' + repo + '/git/ref/heads/main',
-    { Authorization: 'Bearer ' + g.GH_TOKEN });
+  const ref = await readGitHub('/git/ref/heads/main');
   assert.equal(ref.object.sha, g.GITHUB_SHA, 'Main advanced before Vercel publication');
+}
+
+async function verifyGitHubPublication() {
+  const tag = 'v' + version;
+  const [ref, release] = await Promise.all([readGitHub('/git/ref/tags/' + tag), readGitHub('/releases/tags/' + tag)]);
+  const target = ref.object.type === 'tag' ? (await readGitHub('/git/tags/' + ref.object.sha)).object : ref.object;
+  assert.equal(target.type, 'commit', 'GitHub Release tag must point to a commit');
+  assert.equal(target.sha, commit, 'GitHub Release tag points to another commit');
+  verifyGitHubRelease(release, approved, sha256(manifest), product);
 }
 
 const transientStatuses = new Set([408, 425, 429]);
@@ -114,7 +137,11 @@ async function verifySite(hostname, protectedDeployment) {
   const manifest = JSON.parse(rawManifest);
   assert.equal(manifest.version, version);
   assert.equal(manifest.commit, commit);
-  const html = (await loadSite(origin + '/', headers)).toString('utf8');
+  const loadText = async path => (await loadSite(origin + path, headers)).toString('utf8');
+  const [html, releaseNotes, changelog, catalogue] = await Promise.all([
+    loadText('/'), loadText('/release-notes.md'), loadText('/changelog/'), loadText('/rules/'),
+  ]);
+  verifySiteContent(manifest, { home: html, releaseNotes, changelog, catalogue });
   assert.ok(html.includes('mcp-lint@' + version), 'Site install command is out of sync');
   const bundle = html.match(/<script\b[^>]*\bsrc="(\/assets\/[^"]+\.js)"/)?.[1];
   assert.ok(bundle, 'Demonstrator entry bundle was not found');
@@ -147,10 +174,14 @@ async function publicationVisible() {
       assert.equal(metadata.server.name, packageName);
       return metadata.server.version;
     }),
+    mode === 'package' ? verifyGitHubPublication() : undefined,
   ]);
   assert.equal(published.dist.integrity, integrity, 'npm latest does not match the approved tarball');
+  assert.equal(registry._meta?.['io.modelcontextprotocol.registry/official']?.status,
+    'active', 'MCP Registry latest entry is not active');
   assert.ok(registry.server.packages?.some(item => item.registryType === 'npm' &&
     item.identifier === 'mcp-lint' && item.version === version), 'Registry package does not match the approved release');
+  verifyPublishedMetadata(product, published, registry, approvedServer);
 }
 
 async function approvedDeployment(timeoutMs) {
@@ -279,9 +310,16 @@ if (stage === 'stage') {
 } else {
   assert.equal(candidate.id, g.EXPECTED_DEPLOYMENT);
   assert.ok([g.PRIOR_DEPLOYMENT, candidate.id].includes(prior.id), 'Vercel production changed during release');
-  if (prior.id !== candidate.id) {
+  let shouldPromote = prior.id !== candidate.id;
+  if (shouldPromote) {
     await verifySite(candidate.url, true);
-    await verifyCurrentMain();
+    await publicationVisible();
+    const [active] = await Promise.all([getDeployment(productionHost), verifyCurrentMain()]);
+    assert.equal(active.projectId ?? active.project?.id, g.VERCEL_PROJECT_ID);
+    assert.ok([prior.id, candidate.id].includes(active.id), 'Vercel production changed before promotion');
+    shouldPromote = active.id !== candidate.id;
+  }
+  if (shouldPromote) {
     try {
       const response = await fetch(vercelUrl('/v10/projects/' + g.VERCEL_PROJECT_ID + '/promote/' + candidate.id), {
         method: 'POST', headers: { ...vercelHeaders, 'Content-Type': 'application/json' }, body: '{}',

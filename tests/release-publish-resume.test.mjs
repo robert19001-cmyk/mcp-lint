@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,8 @@ vi.mock('node:timers/promises', () => ({ setTimeout: async () => undefined }));
 const version = '1.1.0';
 const commit = 'a'.repeat(40);
 const repository = 'robert19001-cmyk/mcp-lint';
+const limitation = 'The fixture measures conformance only.';
+const releaseNotes = 'Notes\n\n## Limitations\n\n- ' + limitation + '\n';
 const server = {
   name: 'io.github.robert19001-cmyk/mcp-lint', version, description: 'Fixture',
   websiteUrl: 'https://fixture.invalid/', repository: { url: 'https://fixture.invalid/source' },
@@ -80,8 +82,9 @@ function fixture(stage, resume, attempt = '1') {
   const files = {
     'package.tgz': 'test tarball',
     'server.json': JSON.stringify(server),
-    'release-notes.md': 'Notes',
-    'product-release.json': '{}',
+    'release-notes.md': releaseNotes,
+    'product-release.json': JSON.stringify({ commit, version, name: server.packages[0].identifier, registryName: server.name,
+      limitations: [limitation] }),
     'site-dist.tgz': 'test site archive',
   };
   const integrity = 'sha512-' + hash(files['package.tgz'], 'sha512', 'base64');
@@ -103,15 +106,16 @@ function fixture(stage, resume, attempt = '1') {
 
 function mockPlatforms({ integrity, manifestDigest }, {
   npmVisibleOn = 3, initialGitHub = false, registryVisibleOn = Infinity, latestVersion = version,
-  ambiguousNpm = false,
+  ambiguousNpm = false, missingLimitations = false,
 } = {}) {
   let npmReads = 0;
   let registryReads = 0;
   let githubCreated = initialGitHub;
   let manifestUploaded = initialGitHub;
+  let body = (missingLimitations ? '' : releaseNotes + '\n') + 'Candidate: ' + commit + ' (' + integrity + ')';
   const release = () => ({
     tag_name: 'v' + version, draft: false,
-    body: 'Candidate: ' + commit + ' (' + integrity + ')',
+    body,
     assets: manifestUploaded ? [{ name: 'manifest.json', digest: manifestDigest }] : [],
   });
   vi.stubGlobal('fetch', vi.fn(async url => {
@@ -144,7 +148,10 @@ function mockPlatforms({ integrity, manifestDigest }, {
       throw Object.assign(new Error('Response lost after submission'), { code: 'ETIMEDOUT' });
     }
     if (basename(executable) !== 'gh') throw new Error('Unexpected write: ' + executable);
-    if (args[1] === 'create') githubCreated = true;
+    if (args[1] === 'create') {
+      body = readFileSync(args[args.indexOf('--notes-file') + 1], 'utf8');
+      githubCreated = true;
+    }
     else if (args[1] === 'upload') manifestUploaded = true;
     else throw new Error('Unexpected GitHub write');
   });
@@ -188,6 +195,12 @@ describe('resume-only release publication', () => {
   it('stops immediately on observed npm with different bytes', async () => {
     mockPlatforms({ ...fixture('npm', 'true'), integrity: 'sha512-wrong' }, { npmVisibleOn: 0 });
     await expect(load()).rejects.toThrow('Same npm version has different bytes');
+    expect(command).not.toHaveBeenCalled();
+  });
+
+  it('halts a resumed release when GitHub is missing the approved limitation block', async () => {
+    mockPlatforms(fixture('registry', 'true'), { npmVisibleOn: 0, initialGitHub: true, missingLimitations: true });
+    await expect(load()).rejects.toThrow('GitHub Release limitations');
     expect(command).not.toHaveBeenCalled();
   });
 });
