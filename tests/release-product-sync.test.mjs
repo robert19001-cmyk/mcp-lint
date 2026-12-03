@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import {
   buildManifest, notes, readLatestGitHubRelease, renderReleaseLimitations, syncOutput, syncReadme, verifyBuild,
   verifyPublished, verifyReleaseLimitations,
@@ -328,6 +329,18 @@ it('rejects a product manifest that is not bound to the approved package before 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it.each([
+  ['release.yml', 'publish'],
+  ['release-resume.yml', 'resume'],
+])('supplies the approved artifact manifest to the final readback in %s', (workflow, job) => {
+  const file = new URL(`../.github/workflows/${workflow}`, import.meta.url);
+  const steps = parseYaml(readFileSync(file, 'utf8')).jobs[job].steps;
+  const readbacks = steps.filter(step => step.run?.includes('scripts/product-sync.mjs verify-live'));
+  expect(readbacks.map(step => step.run.trim())).toEqual([
+    'node scripts/product-sync.mjs verify-live "$RUNNER_TEMP/candidate/product-release.json" "$RUNNER_TEMP/candidate/manifest.json"',
+  ]);
 });
 
 it('waits for the stable GitHub pointer after transient errors and stops on a newer release', async () => {

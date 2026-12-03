@@ -243,7 +243,7 @@ jobs:
         run: node scripts/release-vercel.mjs "$RUNNER_TEMP/candidate" promote
       - name: Verify released product across npm, GitHub, Registry and Vercel
         if: github.event_name == 'push' || inputs.mode == 'package'
-        run: node scripts/product-sync.mjs verify-live "$RUNNER_TEMP/candidate/product-release.json"
+        run: node scripts/product-sync.mjs verify-live "$RUNNER_TEMP/candidate/product-release.json" "$RUNNER_TEMP/candidate/manifest.json"
       - name: Sync public GitHub description
         if: (github.event_name == 'push' || inputs.mode == 'package') && vars.RELEASE_SYNC_REPO_DESCRIPTION == 'true'
         env:

@@ -81,4 +81,4 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: node scripts/release-vercel.mjs "$RUNNER_TEMP/candidate" promote
       - name: Verify all public versions and documentation
-        run: node scripts/product-sync.mjs verify-live "$RUNNER_TEMP/candidate/product-release.json"
+        run: node scripts/product-sync.mjs verify-live "$RUNNER_TEMP/candidate/product-release.json" "$RUNNER_TEMP/candidate/manifest.json"
