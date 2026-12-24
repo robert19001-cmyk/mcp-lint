@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-24
+
 ### Added
 
 - `badge` renders a README badge (SVG or Markdown) from the quality score of one or more snapshot files: `--format svg|markdown`, `--out`, `--label`, `--href` with `{name}` expansion. Grades map to fixed colours; the SVG is deterministic and dependency-free.
