@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Added
+
+- `badge` renders a README badge (SVG or Markdown) from the quality score of one or more snapshot files: `--format svg|markdown`, `--out`, `--label`, `--href` with `{name}` expansion. Grades map to fixed colours; the SVG is deterministic and dependency-free.
+- `rank` turns saved snapshots into a scoreboard — tools, errors, warnings, score, grade — sorted by `score|errors|warnings|tools`, in terminal, Markdown, or JSON. Names collide safely across directories.
+- `schema/object-keywords` checks that `properties` maps names to schemas and `required` is an array of unique strings.
+
+### Changed
+
+- Rules tolerate boolean and nullable property subschemas: client-specific rules and depth walks skip non-object properties instead of crashing.
+- The quick-check API tracks a best-effort daily quota per instance and validates `body.tools` as an array; no payment service is connected.
+
 ## [1.4.0] — 2026-12-01
 
 ### Added

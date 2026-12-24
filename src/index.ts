@@ -13,6 +13,8 @@ import { registerReportCommand } from './cli/commands/report.js';
 import { registerCatalogCommand } from './cli/commands/catalog.js';
 import { registerResponsesCommand } from './cli/commands/responses.js';
 import { registerOutcomeCommand } from './cli/commands/outcome.js';
+import { registerBadgeCommand } from './cli/commands/badge.js';
+import { registerRankCommand } from './cli/commands/rank.js';
 import { VERSION } from './version.js';
 
 const program = new Command();
@@ -35,6 +37,8 @@ registerReportCommand(program);
 registerCatalogCommand(program);
 registerResponsesCommand(program);
 registerOutcomeCommand(program);
+registerBadgeCommand(program);
+registerRankCommand(program);
 
 program.command('serve')
   .description('Start the MCP server over standard input and output')
