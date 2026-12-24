@@ -107,6 +107,7 @@ export const cursorNoMissingTitle: Rule = {
 
     if (tool.inputSchema.properties) {
       for (const [propName, propSchema] of Object.entries(tool.inputSchema.properties)) {
+        if (!propSchema || typeof propSchema !== 'object') continue;
         if (!propSchema.title || propSchema.title.trim() === '') {
           diagnostics.push({
             ruleId: 'cursor/no-missing-title',

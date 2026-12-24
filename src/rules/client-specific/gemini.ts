@@ -16,6 +16,7 @@ export const geminiNoOptionalWithoutDefault: Rule = {
     const requiredSet = new Set(Array.isArray(required) ? required : []);
 
     for (const [propName, propSchema] of Object.entries(properties)) {
+      if (!propSchema || typeof propSchema !== 'object') continue;
       if (!requiredSet.has(propName) && propSchema.default === undefined) {
         diagnostics.push({
           ruleId: 'gemini/no-optional-without-default',
@@ -38,7 +39,7 @@ function getObjectDepth(schema: JSONSchema, depth = 0): number {
 
   let max = depth;
   for (const child of Object.values(schema.properties)) {
-    if (child.type === 'object' || child.properties) {
+    if (child && (child.type === 'object' || child.properties)) {
       max = Math.max(max, getObjectDepth(child, depth + 1));
     }
   }

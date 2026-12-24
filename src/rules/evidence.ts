@@ -172,6 +172,12 @@ export const RULE_EVIDENCE: Record<string, RuleEvidence> = {
     basis: 'The spec scopes names to one server. Whether a host collides two servers depends on the host, so this is a warning.',
     repro: { servers: { a: ['search'], b: ['search'] } },
   },
+  'schema/object-keywords': {
+    category: 'spec', sources: ['https://json-schema.org/draft/2020-12/json-schema-core#section-10.3.2.1', 'https://json-schema.org/draft/2020-12/json-schema-validation#section-6.5.3'],
+    specVersion: SPEC, verifiedAt: '2026-12-23', confidence: 'high',
+    basis: 'properties maps names to schemas. required is an array of unique strings.',
+    repro: { name: 'example', inputSchema: { type: 'object', properties: [] } },
+  },
   'schema/root-object': {
     category: 'spec', sources: [SCHEMA_TS, SPEC_2026], specVersion: SPEC, verifiedAt: VERIFIED_AT, confidence: 'high',
     basis: 'schema.ts types Tool.inputSchema with `type: "object"` at the root. outputSchema had the same restriction until 2026-07-28, which allows any JSON Schema, so an output finding is a warning.',

@@ -1,3 +1,4 @@
+import { objectKeywords } from './object-keywords.js';
 import type { Rule } from '../core/rule.js';
 import { noRequiredFalse } from './no-required-false.js';
 import { noContentEncoding } from './no-content-encoding.js';
@@ -49,6 +50,7 @@ export const allRules: Rule[] = [
   toolNameDuplicate,
   toolNameServerCollision,
   rootObject,
+  objectKeywords,
   ...catalogRules,
 ];
 
