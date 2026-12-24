@@ -23,6 +23,7 @@ export const descriptionExists: Rule = {
 
     if (tool.inputSchema.properties) {
       for (const [propName, propSchema] of Object.entries(tool.inputSchema.properties)) {
+        if (!propSchema || typeof propSchema !== 'object') continue;
         if (!propSchema.description || propSchema.description.trim() === '') {
           diagnostics.push({
             ruleId: 'description-exists',

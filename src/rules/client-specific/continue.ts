@@ -20,6 +20,7 @@ export const continueNoDefaultValues: Rule = {
     const props = tool.inputSchema.properties ?? {};
 
     for (const [propName, propSchema] of Object.entries(props)) {
+      if (!propSchema || typeof propSchema !== 'object') continue;
       if (propSchema.default !== undefined) {
         diagnostics.push({
           ruleId: 'continue/no-default-values',

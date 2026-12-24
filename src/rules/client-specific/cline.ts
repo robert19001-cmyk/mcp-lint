@@ -38,6 +38,7 @@ export const clineDescriptionMaxLength: Rule = {
 
     const props = tool.inputSchema.properties ?? {};
     for (const [propName, propSchema] of Object.entries(props)) {
+      if (!propSchema || typeof propSchema !== 'object') continue;
       if (typeof propSchema.description === 'string' && propSchema.description.length > MAX_LENGTH) {
         diagnostics.push({
           ruleId: 'cline/description-max-length',
