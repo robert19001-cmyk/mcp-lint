@@ -1,152 +1,415 @@
 {
   "mode": "candidate",
-  "base_version": "1.3.0",
+  "base_version": "1.4.0",
   "unit_tests_passed": true,
   "spec_dev_passed": true,
   "validation_passed": true,
   "release_audit_passed": true,
-  "unit_tests": 513,
-  "spec_cases": 66,
+  "unit_tests": 574,
+  "spec_cases": 57,
   "prior_catalog": {
-    "version": "1.3.0",
-    "tag_commit": "fae048088942ea101ace8f2f54a0842b3b1c0dc5",
+    "version": "1.4.0",
+    "tag_commit": "62cba8dd6e46fb01cef641c2444ad45da8a1677d",
     "rules": [
       {
         "id": "agent/no-unreachable-instruction",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "27add9ce93d9d2af9d12431ec687a3c085a33ce7e342df0b68bf2d340d00cd52"
       },
       {
         "id": "annotations/destructive-unmarked",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "e7bba845379e5855c4061d8fddf08f69c9b5532c105185b369e8c1ef283878b0"
       },
       {
         "id": "annotations/readonly-conflict",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "efb8869cdb75a46965eed4ea8e58e6f3c47b5cc3989e80e90a2b7dd9c744fbd0"
       },
       {
         "id": "claude/no-type-array",
+        "severity": "warning",
+        "clients": [
+          "claude"
+        ],
         "definition": "1c4b42d2cc930b9bd17f325cf72b0b7450671e770d4d808f169ff87449c1baf2"
       },
       {
         "id": "cline/description-max-length",
+        "severity": "warning",
+        "clients": [
+          "cline"
+        ],
         "definition": "e989a7251122047a4b5c56ae6e4c97547b6bbf990cf023480d9f0267e3d045ec"
       },
       {
         "id": "continue/no-default-values",
+        "severity": "warning",
+        "clients": [
+          "continue"
+        ],
         "definition": "fdd867cb74823c79139a5faa66b6692ad7d5060f78d01578ed00fcde47f6acab"
       },
       {
         "id": "cursor/no-default-without-type",
+        "severity": "warning",
+        "clients": [
+          "cursor"
+        ],
         "definition": "7a78c87bc1c71506eaa04517e1d85891499c20a02a539c2feb6b1279c20eac03"
       },
       {
         "id": "cursor/no-missing-title",
+        "severity": "warning",
+        "clients": [
+          "cursor"
+        ],
         "definition": "40b2860d935173cb832100c46061441d6241d5cd933ca8737beafada21945e87"
       },
       {
         "id": "description-exists",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "02ba602e8c3736ddad33deb42cf6856fd56c45cc55ec693161c9e97b56ffa780"
       },
       {
         "id": "gemini/no-nested-objects",
+        "severity": "warning",
+        "clients": [
+          "gemini"
+        ],
         "definition": "4993cebf189aa68f9e713978e93e967fc13eed50281157b54d017d958ef35332"
       },
       {
         "id": "gemini/no-optional-without-default",
+        "severity": "warning",
+        "clients": [
+          "gemini"
+        ],
         "definition": "8c6c38f7c239decff9893c53728c62ea8b18a04755226d49a690f10ab251061d"
       },
       {
         "id": "max-depth",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "b34f68a04d42ff64b0e261df6a03cd8e7690ed6818436e72f37ff8161c0076b7"
       },
       {
         "id": "no-content-encoding",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "07cad5150b76f153a50571d03f0c6468f3cd329b1bc3a7a4665cfd292b831c65"
       },
       {
         "id": "no-empty-enum",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "82ed2c911f51bd5a69451157dcdbff42b3ed060b1416a400bc9f5663665c03f0"
       },
       {
         "id": "no-recursive-refs",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "83ac211c19e95e9b31567ababff3f8544f2a1f63b019d6a0e956f5b57b3a27fa"
       },
       {
         "id": "no-required-false",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "b67082d634f0265fb617f2e7634abca8935a5710620010ab5bc4be0e6972fe92"
       },
       {
         "id": "no-unsupported-formats",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "67793854ec50dbc37d549ecbf62604ad76a92a57b5f4b7b16b3e819b5d428eb3"
       },
       {
         "id": "openai/no-additional-properties",
+        "severity": "warning",
+        "clients": [
+          "openai"
+        ],
         "definition": "05beab53f54a1cbf9d3b44487c60308f4d843281feb316a5f3af087e100f86e7"
       },
       {
         "id": "openai/strict-types",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "d087f9644007a607c0071f775403f886f6ebdb4e159de5ea28ba4d76c9e28f1d"
       },
       {
         "id": "prompt/argument-description",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "5c38f68ea42febaf94cdb12c1ca3e98c6a23b6c01f9c64935e2039a953fcecf1"
       },
       {
         "id": "prompt/argument-name",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "0436695b6ae8c23b8f2b6dd49e4ec9e83b9d87f74b052bcc9f22a7ac3d054bfb"
       },
       {
         "id": "prompt/description",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "ab3e054fc4e2c6d52366579b544d6667ead94a7f210a1c0c0a136276bb86696f"
       },
       {
         "id": "prompt/name",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "dd82a943ad1889120b88332623ecc26c55f2d7411be6521547b3974b61061d1c"
       },
       {
         "id": "resource/description",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "2a2c13fcdfb1bda7f6f240fbaa4005b9dbea9eac51bad83d24f35593c2e9cff2"
       },
       {
         "id": "resource/name",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "5931d4940423134c1980bd957199637fd019749d99b86c790566b6d5641ad002"
       },
       {
         "id": "resource/uri",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "b181065e22029a5320825e9da47db0f5bacc6228332ddd04b761cd45a7289655"
       },
       {
         "id": "schema/root-object",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "923f42f9983524541bdd97f395da183069ff8964b3f72696b2d73af523779c5e"
       },
       {
         "id": "tool-name/client-safe",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "7b22a8b31a2cc893ccede1f1becc9e935e2cf7e6d699fac970adcbf2c40b367a"
       },
       {
         "id": "tool-name/duplicate",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "87699e509ee0ab35fb6fa05bd54f5f967b59276c6d1f9f1a2e384b42549456b7"
       },
       {
         "id": "tool-name/server-collision",
+        "severity": "warning",
+        "clients": [
+          "claude",
+          "cline",
+          "continue",
+          "cursor",
+          "gemini",
+          "openai",
+          "vscode",
+          "windsurf"
+        ],
         "definition": "ed4056d4c00a47cae90e825afe3f3dc560255703432f2408a5196e630d02399a"
       },
       {
         "id": "valid-json-schema-subset",
+        "severity": "error",
+        "clients": [
+          "claude",
+          "cursor",
+          "gemini",
+          "vscode"
+        ],
         "definition": "dcda1478818e159462ae176edaa6c99d59722a00bf2356be293358a0539c618f"
       },
       {
         "id": "vscode/max-params",
+        "severity": "warning",
+        "clients": [
+          "vscode"
+        ],
         "definition": "549237d8119a2ed62da710d6797622a5e3868e3a5fe280ed3ed8ab019b26add3"
       },
       {
         "id": "windsurf/no-union-types",
+        "severity": "warning",
+        "clients": [
+          "windsurf"
+        ],
         "definition": "f416dbe7444c792c7f76be052dcad244fcdf0f88612a512e53cb5df3a24996b6"
       }
     ]
   },
   "approved_capabilities": [
-    "trace-recovery-plans"
+    "trace-recovery-plans",
+    "quality-badges",
+    "server-scoreboard"
   ],
   "limitations": [
     "Recovery assessments apply to the supplied records. Specification conformance alone does not demonstrate recovery by a live agent.",

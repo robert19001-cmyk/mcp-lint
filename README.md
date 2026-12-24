@@ -33,7 +33,7 @@ Next: mcp-lint explain no-required-false
 
 <!-- mcp-lint-release:start -->
 
-**MCP-Lint 1.4.0** · `npx mcp-lint@1.4.0`
+**MCP-Lint 1.5.0** · `npx mcp-lint@1.5.0`
 
 - **Schema validation** — Check tool inputs and outputs for unsupported or invalid schema constructs.
 - **Client compatibility** — Scan with client-specific rule profiles and inspect the rule behind each finding.
@@ -48,6 +48,8 @@ Next: mcp-lint explain no-required-false
 - **Observed outcome traces** — Replay supplied actions and observations from the CLI, MCP server or SDK to see which states remain possible and whether they establish the goal.
 - **Recovery proof verification** — Check a stored strategy or counterexample against the available actions and observations in a finite model.
 - **Recovery plans from recorded traces** — Plan from the states consistent with recorded observations. Verify a saved strategy or counterexample against the supplied model and trace.
+- **Quality badges** — Render shields-style SVG or Markdown badges from the quality score of saved snapshots.
+- **Server scoreboard** — Rank snapshot files by tools, errors, warnings and quality score in terminal, Markdown or JSON output.
 
 See [the rule catalog](https://mcp-lint-alpha.vercel.app/rules/) and [the changelog](CHANGELOG.md).
 

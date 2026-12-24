@@ -78,6 +78,18 @@
       "title": "Recovery plans from recorded traces",
       "text": "Plan from the states consistent with recorded observations. Verify a saved strategy or counterexample against the supplied model and trace.",
       "since": "1.4.0"
+    },
+    {
+      "id": "quality-badges",
+      "title": "Quality badges",
+      "text": "Render shields-style SVG or Markdown badges from the quality score of saved snapshots.",
+      "since": "1.5.0"
+    },
+    {
+      "id": "server-scoreboard",
+      "title": "Server scoreboard",
+      "text": "Rank snapshot files by tools, errors, warnings and quality score in terminal, Markdown or JSON output.",
+      "since": "1.5.0"
     }
   ]
 }

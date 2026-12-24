@@ -24,6 +24,8 @@ const art: Record<string, string> = {
   'recovery-proofs': 'M18 14h25l8 8v28H18zM43 14v9h8M25 35l5 5 10-13',
   'outcome-model': recoveryGraphArtwork,
   'trace-recovery-plans': recoveryGraphArtwork,
+  'quality-badges': 'M25 20h22v16H25zM30 36l-3 12 8-5 8 5-3-12M32 28l3 3 6-7',
+  'server-scoreboard': 'M13 50h46M21 50V36h9v14M35 50V26h9v24M49 50V16h9v34',
   'response-validation': 'M17 14h24l9 9v12m-9-21v9h9M17 14v38h15M24 28h16m-16 7h11M42 43l5 5 10-11',
 };
 const marks = {
