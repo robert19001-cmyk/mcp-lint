@@ -20,7 +20,7 @@ async function bodyOf(req, limit) {
 function configured(env) {
   const live = env.STRIPE_MODE === 'live';
   return !!(env.DB && ((live && env.OPEN_SALES === 'managed-approved') || env.STRIPE_MODE === 'test') &&
-    ['rk_', 'sk_'].some(prefix => env.STRIPE_SECRET_KEY?.startsWith(prefix + (live ? 'live_' : 'test_'))) &&
+    (env.STRIPE_MODE === 'test' ? ['rkcs_', 'rk_', 'sk_'] : ['rk_', 'sk_']).some(prefix => env.STRIPE_SECRET_KEY?.startsWith(prefix + (live ? 'live_' : 'test_'))) &&
     env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_') && env.ORIGIN?.startsWith('https://') &&
     env.PRO_PRICE?.startsWith('price_') && env.TEAM_PRICE?.startsWith('price_') &&
     env.PRO_PRICE !== env.TEAM_PRICE);
@@ -86,6 +86,8 @@ export async function api(req, env, gateway) {
     const owner = grant?.owner ?? key;
     let account = await workspace(owner);
     if (pathname === '/api/checkout') {
+      if (env.STRIPE_MODE === 'test' && !env.TEST_WORKSPACES?.split(',').includes(key))
+        reject(403, 'Checkout is restricted to invited sandbox workspaces');
       if (grant || typeof data.plan !== 'string' || !Object.hasOwn(tiers, data.plan)) reject(400, 'Invalid plan or key');
       const plan = data.plan;
       if (account?.subscription) reject(409, 'Manage your existing subscription in the portal');

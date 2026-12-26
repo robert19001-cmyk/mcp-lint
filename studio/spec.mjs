@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -19,7 +20,7 @@ function fixture(plan='pro'){
     }}),
     batch:items=>items.map(x=>x.run()),
   };
-  const env={DB,STRIPE_MODE:'test',ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_mock',
+  const env={DB,TEST_WORKSPACES:createHash('sha256').update(owner).digest('hex'),STRIPE_MODE:'test',ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_mock',
     STRIPE_WEBHOOK_SECRET:'whsec_mock',PRO_PRICE:'price_pro',TEAM_PRICE:'price_team'};
   const price={id:'price_'+plan,unit_amount:plan==='pro'?900:2900,currency:'usd',active:true,livemode:false,
     recurring:{interval:'month',interval_count:1,usage_type:'licensed'}};
@@ -124,4 +125,13 @@ test('rejects cross-origin calls, oversized requests and incorrect prices',async
   assert.equal((await send('run',{junk:'x'.repeat(2049)})).code,413);
   price.unit_amount=99;
   assert.equal((await send('checkout',{plan:'pro'})).code,409);
+});
+
+test('sandbox checkout requires an invited owner even with a temporary test key',async()=>{
+  const {env,send}=fixture();
+  env.STRIPE_SECRET_KEY='rkcs_test_mock';
+  assert.equal((await send('checkout',{plan:'pro'},'b'.repeat(64))).code,403);
+  assert.equal((await send('checkout',{plan:'pro'})).code,200);
+  env.STRIPE_MODE='live';env.OPEN_SALES='managed-approved';
+  assert.equal((await send('checkout',{plan:'pro'})).code,503);
 });
