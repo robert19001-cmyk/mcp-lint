@@ -1,0 +1,72 @@
+{
+  "tools": [
+    {
+      "name": "order_status",
+      "title": "Order status",
+      "description": "Read the final status of an order by reference.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderRef": {
+            "type": "string",
+            "title": "Order reference",
+            "description": "Reference for this order."
+          }
+        },
+        "required": [
+          "orderRef"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "committed": {
+            "type": "boolean",
+            "title": "Committed",
+            "description": "Whether the order was committed."
+          },
+          "receipt": {
+            "type": "string",
+            "title": "Receipt",
+            "description": "Final receipt status.",
+            "enum": [
+              "missing",
+              "issued"
+            ]
+          }
+        },
+        "required": [
+          "committed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_order",
+      "title": "Create order",
+      "description": "Submit a new order. A second submission can create a duplicate.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderRef": {
+            "type": "string",
+            "title": "Order reference",
+            "description": "Reference for this order."
+          }
+        },
+        "required": [
+          "orderRef"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false
+      }
+    }
+  ]
+}

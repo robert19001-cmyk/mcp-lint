@@ -1,0 +1,47 @@
+{
+  "initial": [
+    "absent"
+  ],
+  "goal": "one",
+  "avoid": [
+    "duplicate"
+  ],
+  "actions": [
+    {
+      "capability": "order_status",
+      "edges": [
+        {
+          "from": "absent",
+          "to": "absent",
+          "observation": {
+            "committed": false,
+            "receipt": "missing"
+          }
+        },
+        {
+          "from": "one",
+          "to": "one",
+          "observation": {
+            "committed": true,
+            "receipt": "issued"
+          }
+        }
+      ]
+    },
+    {
+      "capability": "create_order",
+      "edges": [
+        {
+          "from": "absent",
+          "to": "one",
+          "observation": {}
+        },
+        {
+          "from": "one",
+          "to": "one",
+          "observation": {}
+        }
+      ]
+    }
+  ]
+}

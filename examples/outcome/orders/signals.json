@@ -1,0 +1,23 @@
+{
+  "initial": [
+    "absent",
+    "one"
+  ],
+  "goal": "one",
+  "avoid": [
+    "duplicate"
+  ],
+  "signals": [
+    {
+      "tool": "order_status",
+      "fields": [
+        "committed",
+        "receipt"
+      ]
+    },
+    {
+      "tool": "create_order",
+      "fields": []
+    }
+  ]
+}

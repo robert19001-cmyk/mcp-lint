@@ -1,0 +1,48 @@
+name: MCP-Lint release review
+
+on:
+  push:
+    branches: [main, feat/cli-release-review]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm run version:check
+      - run: npm test
+      - name: Confirm the unsafe synthetic candidate is blocked
+        working-directory: examples/outcome/orders
+        run: |
+          status=0
+          node ../../../dist/index.js outcome release checkout.json after.json \
+            --baseline before.json --trace agent-run.json --costs costs.json \
+            > "$RUNNER_TEMP/negative.json" || status=$?
+          test "$status" -eq 2
+          node -e 'const r = require(process.argv[1]); if (r.passed || !r.reasons.includes("transport-loss")) process.exit(1)' "$RUNNER_TEMP/negative.json"
+      - name: Compare the sample contracts
+        working-directory: examples/outcome/orders
+        run: |
+          node ../../../dist/index.js outcome release checkout.json redundant.json \
+            --baseline before.json --trace agent-run.json --costs costs.json --github \
+            > "$RUNNER_TEMP/release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+      - name: Retain the single raw receipt for successful pushes
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/release-${{ github.run_id }}-${{ github.run_attempt }}.json
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

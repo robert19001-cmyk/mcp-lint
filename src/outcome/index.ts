@@ -503,3 +503,9 @@ export function minimalCapabilityChanges(
   }
   return { status: 'not-found-within-two', solutions: [], evaluations };
 }
+
+export { diffRecovery, auditRecovery, type RecoveryScenario, type RecoveryDiff, type RecoveryAudit } from './diff.js';
+export { learnRecovery, checkRecordings, type RecordingConfig } from './learn.js';
+export { recoveryGate } from './gate.js';
+export { assessResilience, type ResilienceOptions, type ResilienceReport } from './resilience.js';
+export {reviewRecovery, type ReviewOptions} from './review.js';

@@ -31,6 +31,10 @@ Next: mcp-lint explain no-required-false
 
 ---
 
+### Development preview · Can an agent retry without creating two orders?
+
+[Run the release review](examples/outcome/orders/RELEASE.md) to compare a proposed contract with a reference after a timeout. The [GitHub Actions example](.github/workflows/release-review.yml) shows worst-case calls, cost direction and replay status. You can also check whether a downloaded receipt matches a specific push. These commands require a build from this branch.
+
 <!-- mcp-lint-release:start -->
 
 **MCP-Lint 1.5.0** · `npx mcp-lint@1.5.0`
