@@ -38,7 +38,14 @@
 <div id="plans" class="grid"></div>
 <div id="account" hidden>
 <label>Workspace key · store it in a password manager before checkout<input id="key" type="password" autocomplete="off"></label>
-<button id="generate">Generate key</button><button id="copy">Copy key</button><button id="open">Load history</button><button id="portal">Manage subscription</button>
+<p>Returning? Paste your saved key and load history. A new key creates a separate workspace. Never share an owner key with your team or CI.</p>
+<button id="clear">Clear workspace</button><button id="generate">Generate key</button><button id="copy">Copy key</button><button id="open">Load history</button><button id="portal">Manage subscription</button>
+<details><summary>Back up or restore your key</summary>
+<p>Choose a unique passphrase and keep it separate from the encrypted file. Both are needed to restore your key. This happens on your device.</p>
+<label>Backup passphrase<input type="password" id="passphrase" autocomplete="off" minlength="16" placeholder="At least 16 characters"></label>
+<button id="backup">Download encrypted backup</button>
+<label>Existing backup<input type="file" id="backup-file" accept=".json"></label>
+<button id="restore">Restore key</button></details>
 <label>Project slug<input id="project" placeholder="order-recovery" maxlength="48"></label>
 <button id="upload">Save aggregate result</button>
 <details><summary>Scoped access</summary>

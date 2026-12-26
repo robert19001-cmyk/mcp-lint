@@ -25,7 +25,7 @@ function fixture(plan='pro'){
   const price={id:'price_'+plan,unit_amount:plan==='pro'?900:2900,currency:'usd',active:true,livemode:false,
     recurring:{interval:'month',interval_count:1,usage_type:'licensed'}};
   const session={id:'cs_test_fake',url:'https://checkout.stripe.com/example',status:'open',livemode:false};
-  const subscription={customer:'cus_test',status:'active',livemode:false,items:{data:[{price,quantity:1}]}};
+  const subscription={id:'sub_test',customer:'cus_test',status:'active',livemode:false,items:{data:[{price,quantity:1}]}};
   const calls=[];
   const stripe={
     webhooks:new Stripe(env.STRIPE_SECRET_KEY).webhooks,
@@ -134,4 +134,73 @@ test('sandbox checkout requires an invited owner even with a temporary test key'
   assert.equal((await send('checkout',{plan:'pro'})).code,200);
   env.STRIPE_MODE='live';env.OPEN_SALES='managed-approved';
   assert.equal((await send('checkout',{plan:'pro'})).code,503);
+});
+
+test('Team keeps 500 results per project and denies project 21',async()=>{
+  const {send,start}=fixture('team');
+  await start();
+  for(let i=1;i<=20;i++)assert.equal((await send('run',{...run,project:'p'+i})).code,200);
+  assert.equal((await send('run',run)).code,409);
+  for(let i=0;i<500;i++)assert.equal((await send('run',{...run,project:'p1',singles:2})).code,200);
+  const {runs}=await send('history');
+  assert.equal(runs.length,519);
+  assert.ok(runs.filter(x=>x.slug==='p1').every(x=>x.singles===2));
+});
+
+test('delayed settlement, retry, scheduled cancellation and final expiry',async()=>{
+  const {send,start,session,subscription}=fixture();
+  await start();
+  session.payment_status='unpaid';
+  for(const path of ['history','portal','key','run'])assert.equal((await send(path)).code,402);
+  session.payment_status='paid';
+  for(const status of ['past_due','incomplete','unpaid','paused','canceled']){
+    subscription.status=status;
+    assert.equal((await send('history')).code,402);
+    assert.equal((await send('portal')).code,200);
+  }
+  subscription.status='active';
+  subscription.cancel_at=1900000000;
+  assert.equal((await send('history')).cancelAt,subscription.cancel_at);
+  subscription.status='canceled';
+  assert.equal((await send('history')).code,402);
+});
+
+test('rejects mismatched remote objects and paginated subscriptions',async()=>{
+  const {send,start,session,subscription}=fixture();
+  await start();
+  session.id='cs_other';
+  assert.equal((await send('checkout',{plan:'pro'})).code,409);
+  assert.equal((await send('history')).code,402);
+  session.id='cs_test_fake';
+  subscription.id='sub_other';
+  assert.equal((await send('history')).code,402);
+  subscription.id='sub_test';
+  subscription.items.has_more=true;
+  assert.equal((await send('history')).code,402);
+});
+
+test('stale or modified signed payloads cannot bind. Async settlement can',async()=>{
+  const {send,start,stripe,env,session,db}=fixture();
+  await start();
+  const event={type:'checkout.session.async_payment_succeeded',data:{object:session}};
+  const post=(payload,timestamp)=>send('webhook',event,owner,{'stripe-signature':
+    stripe.webhooks.generateTestHeaderString({payload:JSON.stringify(payload),secret:env.STRIPE_WEBHOOK_SECRET,timestamp})});
+  assert.equal((await post(event,1)).code,400);
+  assert.equal((await post({...event,id:'modified'})).code,400);
+  assert.equal(db.prepare('SELECT subscription FROM workspaces').get().subscription,null);
+  assert.equal((await post(event)).code,200);
+  assert.equal(db.prepare('SELECT subscription FROM workspaces').get().subscription,'sub_test');
+});
+
+import {seal,unseal} from './backup.mjs';
+test('local key backup authenticates contents and requires the passphrase',async()=>{
+  const pass='test-only-password-123';
+  const text=await seal(owner,pass);
+  assert.ok(!text.includes(owner));
+  assert.equal(await unseal(text,pass),owner);
+  await assert.rejects(unseal(text,pass+'!'));
+  const obj=JSON.parse(text);
+  obj.data=(obj.data[0]==='A'?'B':'A')+obj.data.slice(1);
+  await assert.rejects(unseal(JSON.stringify(obj),pass));
+  await assert.rejects(seal(owner,'short'));
 });

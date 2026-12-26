@@ -43,3 +43,11 @@ The service records the supplied counts, outcome and server time. These are clie
 ## Release boundary
 
 Keep the demo independent. Before opening sales verify the actual sandbox flow, merchant eligibility, region and tax coverage, terms, privacy, support, retention and deletion procedures, owner recovery, abuse controls and a separate production database. Live checkout requires both live bindings and the explicit `OPEN_SALES=managed-approved` server setting. The app requires Managed Payments and never retries a refused checkout as a direct sale. Remove the flag to disable the paid service. This does not cancel subscriptions or refund anyone. Resolve existing customer access and billing before withdrawing a live service.
+
+### Recovery and sandbox regression
+
+Before leaving for Checkout, export an encrypted backup, keep its passphrase separately and verify restoration. The browser encrypts only the key. Anyone with both items has the same access as the original key holder. A backup cannot revoke a copied key or recover a lost passphrase. There is no server-side reset.
+
+For a **destructive test of disposable test projects only**, create two fresh invited workspaces, complete sandbox Checkout for Pro and Team respectively, then run
+`node studio/sandbox-check.mjs --disposable-test-workspaces /absolute/private/path.json`.
+Use a file outside Git with restricted permissions containing a JSON array of those two keys in that order. The script fills the project quotas, replaces and revokes scoped keys for qa-1, and verifies project isolation. It never submits payment details. Cancel both test renewals in the portal afterwards.

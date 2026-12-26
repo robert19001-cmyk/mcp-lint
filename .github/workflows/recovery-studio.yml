@@ -1,7 +1,7 @@
 name: Recovery Studio
 on:
   push:
-    branches: [feat/recovery-contract-audit, main]
+    branches: [feat/recovery-contract-audit, qa/studio-sandbox, main]
     paths: ['src/**', 'studio/**', 'site/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
   pull_request:
     paths: ['src/**', 'studio/**', 'site/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']

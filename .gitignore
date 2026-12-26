@@ -9,3 +9,4 @@ coverage/
 # Generated from the verified release manifest.
 /site/public/release.json
 /site/public/release-notes.md
+.env*

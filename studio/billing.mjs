@@ -48,8 +48,9 @@ export async function api(req, env, gateway) {
     const sql = (query, ...values) => env.DB.prepare(query).bind(...values);
     const workspace = key => sql('SELECT * FROM workspaces WHERE owner=?', key).first();
     // Only the exact Checkout Session created for this workspace may bind its customer.
-    async function bind(session) {
-      if (!session.managed_payments?.enabled || session.mode !== 'subscription' || session.status !== 'complete' ||
+    async function bind(session, expected) {
+      if (session.id !== expected.checkout || session.client_reference_id !== expected.owner ||
+        !session.managed_payments?.enabled || session.mode !== 'subscription' || session.status !== 'complete' ||
         session.payment_status !== 'paid' || session.livemode !== (env.STRIPE_MODE === 'live') ||
         typeof session.subscription !== 'string' || typeof session.customer !== 'string' ||
         typeof session.client_reference_id !== 'string') return;
@@ -70,7 +71,7 @@ export async function api(req, env, gateway) {
         const saved = await workspace(ref.client_reference_id);
         if (saved && !saved.checkout) reject(503, 'Retry after Checkout is saved');
         if (saved?.checkout === ref.id && !saved.subscription)
-          await bind(await stripe.checkout.sessions.retrieve(ref.id));
+          await bind(await stripe.checkout.sessions.retrieve(ref.id), saved);
       }
       return json({ received: true });
     }
@@ -93,7 +94,9 @@ export async function api(req, env, gateway) {
       if (account?.subscription) reject(409, 'Manage your existing subscription in the portal');
       if (account?.checkout) {
         const old = await stripe.checkout.sessions.retrieve(account.checkout);
-        if (old.status === 'open' && account.plan === plan && old.managed_payments?.enabled)
+        if (old.id !== account.checkout || old.client_reference_id !== owner || old.mode !== 'subscription' ||
+            old.livemode !== (env.STRIPE_MODE === 'live')) reject(409, 'Checkout mismatch');
+        if (old.status === 'open' && old.url && account.plan === plan && old.managed_payments?.enabled)
           return json({ url: old.url });
         if (old.status !== 'expired') reject(409, 'Checkout already pending. Reopen the original plan.');
       }
@@ -114,7 +117,7 @@ export async function api(req, env, gateway) {
       if (account.plan !== plan || account.payload !== params || account.subscription ||
           Date.now() - account.created >= 23 * 3600000) reject(409, 'Review pending Checkout before retrying');
       const session = await stripe.checkout.sessions.create(JSON.parse(account.payload), { idempotencyKey: account.intent });
-      if (session.client_reference_id !== owner || !session.managed_payments?.enabled ||
+      if (session.mode !== 'subscription' || session.client_reference_id !== owner || !session.managed_payments?.enabled ||
           session.livemode !== (env.STRIPE_MODE === 'live') || session.status !== 'open' || !session.url)
         reject(409, 'Unexpected Checkout configuration');
       await sql('UPDATE workspaces SET checkout=? WHERE owner=? AND intent=? AND checkout IS NULL',
@@ -125,7 +128,7 @@ export async function api(req, env, gateway) {
     if (!account) reject(401, 'Unknown workspace');
     if (!account.checkout) reject(409, 'Resume checkout first');
     if (!account.subscription) {
-      await bind(await stripe.checkout.sessions.retrieve(account.checkout));
+      await bind(await stripe.checkout.sessions.retrieve(account.checkout), account);
       account = await workspace(owner);
       if (!account.subscription) reject(402, 'Checkout pending');
     }
@@ -135,7 +138,7 @@ export async function api(req, env, gateway) {
     }
     // Read through to Stripe. Delayed or reordered events cannot re-enable a canceled plan.
     const sub = await stripe.subscriptions.retrieve(account.subscription);
-    if (sub.livemode !== (env.STRIPE_MODE === 'live') || sub.customer !== account.customer || sub.status !== 'active' || sub.items.data.length !== 1 ||
+    if (sub.id !== account.subscription || sub.items.has_more || sub.livemode !== (env.STRIPE_MODE === 'live') || sub.customer !== account.customer || sub.status !== 'active' || sub.items.data.length !== 1 ||
         sub.items.data[0].quantity !== 1) reject(402, 'Active subscription required');
     const plan = account.plan;
     checkPrice(sub.items.data[0].price, plan, env);
@@ -145,7 +148,7 @@ export async function api(req, env, gateway) {
     if (pathname === '/api/history' && !writer) {
       const runs = await sql('SELECT slug,at,status,singles,pairs FROM runs WHERE owner=? AND (? IS NULL OR slug=?) ORDER BY id DESC LIMIT ?',
         owner, grant?.slug ?? null, grant?.slug ?? null, limits.projects * limits.runs).all();
-      return json({ plan, role: grant ? 'reader' : 'owner', runs: runs.results });
+      return json({ plan, cancelAt: sub.cancel_at ?? null, role: grant ? 'reader' : 'owner', runs: runs.results });
     }
     if (grant && (pathname !== '/api/run' || !writer)) reject(403, 'Access denied');
     const slug = data.project;
@@ -153,6 +156,7 @@ export async function api(req, env, gateway) {
     if (pathname === '/api/key' && !grant) {
       const role = data.role;
       if (typeof role !== 'string' || (role !== 'writer' && !(role === 'reader' && plan === 'team'))) reject(403, 'Invalid scope');
+      if (data.revoke !== undefined && typeof data.revoke !== 'boolean') reject(400, 'Invalid revocation flag');
       const secret = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
       const result = await sql('UPDATE projects SET ' + role + '=? WHERE owner=? AND slug=?',
         data.revoke ? null : await digest(secret),owner,slug).run();
