@@ -1,0 +1,6 @@
+[
+  {"to": "absent", "request": {"jsonrpc": "2.0", "id": 100, "method": "tools/call", "params": {"name": "order_status", "arguments": {"orderRef": "synthetic-02"}}}, "response": {"jsonrpc": "2.0", "id": 100, "result": {"content": [], "structuredContent": {"committed": false, "receipt": "missing"}}}, "from": "absent"},
+  {"to": "one", "request": {"jsonrpc": "2.0", "id": 101, "method": "tools/call", "params": {"name": "order_status", "arguments": {"orderRef": "synthetic-02"}}}, "response": {"jsonrpc": "2.0", "id": 101, "result": {"content": [], "structuredContent": {"committed": false, "receipt": "issued"}}}, "from": "one"},
+  {"to": "one", "request": {"jsonrpc": "2.0", "id": 102, "method": "tools/call", "params": {"name": "create_order", "arguments": {"orderRef": "synthetic-02"}}}, "response": {"jsonrpc": "2.0", "id": 102, "result": {"content": [], "structuredContent": {}}}, "from": "absent"},
+  {"to": "duplicate", "request": {"jsonrpc": "2.0", "id": 103, "method": "tools/call", "params": {"name": "create_order", "arguments": {"orderRef": "synthetic-02"}}}, "response": {"jsonrpc": "2.0", "id": 103, "result": {"content": [], "structuredContent": {}}}, "from": "one"}
+]

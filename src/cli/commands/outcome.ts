@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { loadFile } from '../../loaders/file-loader.js';
-import { auditRecovery, diffRecovery, type RecoveryScenario, type RecoveryDiff, type RecoveryAudit } from '../../outcome/index.js';
+import { learnRecovery, checkRecordings, type RecordingConfig, auditRecovery, diffRecovery, type RecoveryScenario, type RecoveryDiff, type RecoveryAudit } from '../../outcome/index.js';
 import { readFile } from 'node:fs/promises';
 import type { Command } from 'commander';
 import { assessOutcomeInput, outcomeTraceInput, planOutcomeInput, verifyOutcomeInput } from '../../outcome/trace-input.js';
@@ -48,6 +48,31 @@ async function emitComparison(report: RecoveryDiff | RecoveryAudit, options: Rep
 export function registerOutcomeCommand(program: Command): void {
   const outcome = program.command('outcome')
     .description('Analyze a supplied finite model of tool outcomes');
+
+  outcome.command('learn <settings> <recordings>')
+    .description('Draft a recovery model from independently labeled MCP exchanges')
+    .action(async (settings: string, file: string) => {
+      try {
+        const draft = learnRecovery(await readJson(settings) as RecordingConfig, await readJson(file));
+        process.stdout.write(JSON.stringify(draft, null, 2) + '\n');
+      } catch (error) {
+        process.stderr.write('Outcome learn: ' + (error as Error).message + '\n');
+        process.exitCode = 1;
+      }
+    });
+
+  outcome.command('holdout <scenario> <recordings>')
+    .description('Fail on unmodeled observations, effects or missing edge coverage')
+    .action(async (scenario: string, file: string) => {
+      try {
+        const result = checkRecordings(await readJson(scenario) as RecoveryScenario, await readJson(file));
+        process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+        if (result.status !== 'matched') process.exitCode = 2;
+      } catch (error) {
+        process.stderr.write('Outcome holdout: ' + (error as Error).message + '\n');
+        process.exitCode = 1;
+      }
+    });
 
   outcome.command('diff <scenario> <before-tools> <after-tools>')
     .description('Compare recovery guarantees across two saved MCP tool lists')

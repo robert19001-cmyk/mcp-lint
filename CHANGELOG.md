@@ -2,6 +2,8 @@
 
 ### Added
 
+- Draft models from labeled MCP calls with `outcome learn` and test separate recordings with `outcome holdout`. Try the free Studio preview locally in your browser. The hosted service is built separately from the CLI.
+
 - Compare modeled recovery across MCP tool lists and search for repairs with `outcome diff`. Identify critical response fields and pairs with `outcome audit`. Both commands support CI gates, summaries and report verification. The SDK exposes `diffRecovery` and `auditRecovery` under `mcp-lint/outcome`.
 
 ### Fixed

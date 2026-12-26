@@ -1,0 +1,33 @@
+name: Recovery Studio
+on:
+  push:
+    branches: [feat/recovery-contract-audit, main]
+    paths: ['src/**', 'studio/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
+  pull_request:
+    paths: ['src/**', 'studio/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build && npm run version:check && npm test
+      - run: npm ci --prefix studio --ignore-scripts
+      - run: npm run build --prefix studio && npm test --prefix studio
+      - name: Require detection of a changed outcome
+        working-directory: examples/outcome/orders
+        run: |
+          cli=../../../dist/index.js
+          node "$cli" outcome learn signals.json recordings.json > "$RUNNER_TEMP/draft.json"
+          node "$cli" outcome audit scenario.json redundant.json --fail-on single --summary
+          code=0
+          node "$cli" outcome holdout scenario.json drift.json || code=$?
+          test "$code" -eq 2

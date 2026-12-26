@@ -46,7 +46,8 @@ export interface RecoveryDiff {
   };
 }
 
-function checkModel(model: Model) {
+export function parseScenario(scenario: RecoveryScenario): Model {
+  const model = scenarioSchema.parse(scenario);
   if (model.avoid.includes(model.goal) || model.initial.some(s => model.avoid.includes(s))) {
     throw new Error('The initial states and goal must be outside avoid.');
   }
@@ -58,6 +59,7 @@ function checkModel(model: Model) {
       }
     }
   }
+  return model;
 }
 
 function indexTools(tools: readonly MCPTool[]) {
@@ -181,8 +183,7 @@ function repairs(model: Model, before: Surface, after: Surface, removed: Change[
 export function diffRecovery(
   scenario: RecoveryScenario, beforeTools: readonly MCPTool[], afterTools: readonly MCPTool[],
 ): RecoveryDiff {
-  const model = scenarioSchema.parse(scenario);
-  checkModel(model);
+  const model = parseScenario(scenario);
   const oldTools = indexTools(beforeTools);
   const newTools = indexTools(afterTools);
   for (const { capability } of model.actions) {
@@ -217,8 +218,7 @@ export interface RecoveryAudit {
 
 /** Find minimal sets of one or two observable fields whose loss defeats every policy. */
 export function auditRecovery(scenario: RecoveryScenario, tools: readonly MCPTool[]): RecoveryAudit {
-  const model = scenarioSchema.parse(scenario);
-  checkModel(model);
+  const model = parseScenario(scenario);
   const catalogue = indexTools(tools);
   for (const action of model.actions) {
     if (!catalogue.has(action.capability)) throw new Error('Missing modeled tool: ' + action.capability);

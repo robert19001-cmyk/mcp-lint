@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP-Lint Studio | Recovery checks</title>
+<meta name="description" content="Find the fields an agent needs to finish a task safely after a timeout. Compare MCP tool contracts in your browser.">
+<link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head><body>
+<header><nav><strong><span class="mark">/✓</span> MCP-Lint <span>Studio</span></strong>
+<a href="#lab">Analysis</a><a href="#workspace">Workspace</a><a href="https://github.com/robert19001-cmyk/mcp-lint/tree/feat/recovery-contract-audit/examples/outcome/orders">Docs</a></nav></header>
+<main><section id="lab">
+<p class="eyebrow"><i></i> LOCAL ANALYSIS &nbsp; / &nbsp; MCP RECOVERY</p>
+<h1>Can your agent safely retry?</h1>
+<p>Find which response fields keep a timed-out operation from happening twice.</p>
+<div class="tabs" role="group" aria-label="Scenario">
+<button data-mode="lost" aria-pressed="true">Missing signal</button><button data-mode="safe">Backup signal</button><button data-mode="pending">Pending write</button><button data-mode="own">Your files</button></div>
+<div id="files" hidden>
+<p>Use local JSON files. No raw files are uploaded. <a href="https://github.com/robert19001-cmyk/mcp-lint/tree/feat/recovery-contract-audit/examples/outcome/orders">Example formats</a></p>
+<div class="grid"><label>Reviewed scenario<input type="file" id="model" accept=".json"></label><label>Before tools<input type="file" id="before" accept=".json"></label><label>After tools<input type="file" id="after" accept=".json"></label><label>Holdout calls · optional<input type="file" id="holdout" accept=".json"></label></div>
+<button id="compare" class="primary">Run comparison →</button>
+<details><summary>Build a draft from labeled calls</summary>
+<div class="grid"><label>Signal settings<input type="file" id="config" accept=".json"></label><label>Labeled MCP exchanges<input type="file" id="records" accept=".json"></label></div>
+<button id="learn">Generate draft</button><p id="draft"></p><button id="saveDraft" hidden>Download for review</button></details>
+</div>
+<article id="output" aria-live="polite">
+<div class="top"><small id="case"></small><span class="pill" id="verdict"></span></div>
+<h2 id="title"></h2><p id="message"></p>
+<div class="grid metrics"><div>Before <b id="old"></b></div><div>After <b id="new"></b></div><div>Critical fields <b id="singles"></b></div><div>Critical pairs <b id="pairs"></b></div></div>
+<div id="advice"></div><p id="validation"></p>
+<div class="top"><button id="export">Download evidence ↓</button><small>JSON &nbsp;·&nbsp; INCLUDES MODEL VALUES</small></div>
+</article>
+<p id="error" role="alert"></p>
+<p class="note">Results depend on your declared states and effects. The audit tests single fields and pairs, with a limit of 64 probes. It never calls your tools.</p>
+</section>
+<section id="workspace">
+<p class="eyebrow">WORKSPACE &nbsp; / &nbsp; HISTORY</p>
+<h2>Keep the evidence local.<br>Share the trend.</h2>
+<p id="mode">Checking workspace availability…</p>
+<div id="plans" class="grid"></div>
+<div id="account" hidden>
+<label>Workspace key · store it in a password manager before checkout<input id="key" type="password" autocomplete="off"></label>
+<button id="generate">Generate key</button><button id="copy">Copy key</button><button id="open">Load history</button><button id="portal">Manage subscription</button>
+<label>Project slug<input id="project" placeholder="order-recovery" maxlength="48"></label>
+<button id="upload">Save aggregate result</button>
+<details><summary>Scoped access</summary>
+<select id="scope" aria-label="Scope"><option value="writer">CI writer</option><option value="reader">Team reader</option></select>
+<button id="rotate">Issue or replace</button><button id="revoke">Revoke</button>
+<code id="issued"></code></details>
+<p id="feedback" role="status"></p><div id="history"></div></div>
+</section></main>
+<footer>MCP-Lint Studio · Experimental release <a href="https://github.com/robert19001-cmyk/mcp-lint">Source</a></footer>
+</body></html>

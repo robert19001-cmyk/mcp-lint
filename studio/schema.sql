@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS workspaces (
+  owner TEXT PRIMARY KEY, checkout TEXT UNIQUE, intent TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, plan TEXT NOT NULL,
+  subscription TEXT UNIQUE, customer TEXT, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS projects (
+  owner TEXT NOT NULL REFERENCES workspaces(owner), slug TEXT NOT NULL,
+  writer TEXT UNIQUE, reader TEXT UNIQUE, PRIMARY KEY(owner,slug)
+);
+CREATE TABLE IF NOT EXISTS runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, slug TEXT NOT NULL,
+  at INTEGER NOT NULL, status TEXT NOT NULL, singles INTEGER NOT NULL, pairs INTEGER NOT NULL,
+  FOREIGN KEY(owner,slug) REFERENCES projects(owner,slug) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS project_runs ON runs(owner,slug,id DESC);

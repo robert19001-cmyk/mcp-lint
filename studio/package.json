@@ -1,0 +1,1 @@
+{"name":"mcp-lint-studio","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test spec.mjs"},"dependencies":{"esbuild":"0.28.2","stripe":"23.4.0"}}

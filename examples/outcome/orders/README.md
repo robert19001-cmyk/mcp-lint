@@ -55,3 +55,23 @@ For each action, set `capability` to the exact tool name. Add an edge for every 
 The checker exposes only required top-level fields in the tool's `outputSchema`. Optional or undeclared facts can always be missing. Recapture old snapshots that dropped output schemas. Tracked properties need an explicit scalar type and may use `enum` or `const`. Keep the schema flat. References, unions and nested tracked values are unsupported. Diff needs each modeled tool in at least one version. Audit needs every modeled tool.
 
 The analysis assumes the same underlying transitions for both versions. It does not infer actual effects, validate input compatibility, execute tools or estimate incident frequency. Review the model against real traces and service guarantees. Use the SDK functions `diffRecovery(scenario, beforeTools, afterTools)` and `auditRecovery(scenario, tools)` from `mcp-lint/outcome` with arrays of tool definitions.
+
+## Derive a draft from real exchanges (experimental)
+
+Run these commands from this example directory after building the branch.
+
+```sh
+cli=../../../dist/index.js
+node "$cli" outcome learn signals.json recordings.json > draft.json
+node "$cli" outcome holdout scenario.json drift.json
+```
+
+[signals.json](signals.json) lists the trusted initial states, goal, forbidden states and fields to retain per tool. [recordings.json](recordings.json) contains synthetic paired JSON-RPC requests and responses with independent `from` and `to` labels. In production, join the calls to authoritative state transitions, for example a reconciliation log. Label pending writes explicitly. Never infer a final write from a successful transport response.
+
+The importer accepts 1–50,000 matched successful calls. It keeps only named scalar signals, state labels and tool names. Whitelisted values may still be sensitive. Missing signals, errors, timeouts and mismatched IDs halt import. Review these failure paths separately and add their possible effects to your model. Duplicate observations collapse into one edge. Competing outcomes stay distinct. Split calls that have different semantics under the same name before import.
+
+The envelope has status `review-required`. Inspect its `gaps` and each transition before saving just its `scenario` as a reviewed model. A gap may indicate an impossible action or missing evidence. The browser also offers a draft download for manual review.
+
+Use calls from a separate time window for holdout. The [drift fixture](drift.json) deliberately contradicts the model at record 2. Expect `drift` and exit 2. Missing edge coverage alone yields `partial` and exit 2. Exit 0 means every recorded transition matched and every modeled edge appeared. It cannot certify unobserved behavior. A malformed record returns 1. SDK equivalents are `learnRecovery(settings, exchanges)` and `checkRecordings(model, exchanges)`.
+
+[Try the browser preview](https://mcp-lint.robert19001-cmyk.workers.dev/). Select **Your files** to compare a reviewed model against before and after definitions, optionally with holdout calls. The browser accepts files up to 4 MB each and stops long analyses after 12 seconds.
