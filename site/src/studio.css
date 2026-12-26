@@ -1,0 +1,43 @@
+#lab {
+  --green: var(--accent-ink);
+  --sub: var(--muted);
+  max-width: 970px; margin: auto; padding: 48px 0;
+  .top, .tabs {display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  h1,h2{letter-spacing:-.055em;line-height:1.07;margin:14px 0}
+  h1{font-size:clamp(38px,5.3vw,63px)}
+  h2{font-size:clamp(28px,4vw,40px)}
+  p{color:var(--sub);margin:10px 0 22px}
+  .eyebrow,small,.pill,.note,code{font:12px/1.5 ui-monospace,monospace;letter-spacing:.03em;overflow-wrap:anywhere}
+  .eyebrow{color:var(--green);font-weight:700}
+  i{display:inline-block;background:#00845f;width:8px;height:8px;border-radius:50%}
+  .tabs{gap:4px;margin:32px 0 16px}
+  button,input,select{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:11px 15px;background:white;color:var(--ink);max-width:100%}
+  button,summary{cursor:pointer}
+  button:hover,button:focus-visible{border-color:var(--green)}
+  .tabs button{background:transparent;border-color:transparent}
+  .tabs button[aria-pressed=true],.primary{background:var(--ink);color:white}
+  .top{justify-content:space-between;color:var(--sub)}
+  article,#files{padding:32px;background:white;border-radius:18px;border:1px solid var(--line);overflow-wrap:anywhere}
+  article{box-shadow:0 8px 26px #002d2010}
+  article h2{font-size:clamp(25px,3vw,36px);margin-top:24px}
+  .pill{background:#ffebdb;color:#993812;border-radius:99px;padding:6px 12px;font-weight:700}
+  .ok{background:#dcf7dc;color:#006349}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:22px 0}
+  .metrics>div{background:#f4f6f5;padding:17px;border-radius:10px;color:var(--sub);font-size:14px}
+  b{display:block;color:var(--ink);font-size:25px;letter-spacing:-.04em}
+  #advice{padding:14px 18px;background:#eff5ff;border-left:3px solid var(--accent-ink);font-size:15px;white-space:pre-line}
+  details{padding:20px 0;margin-top:22px}
+  label,code{display:block;font-weight:600;font-size:14px;margin:14px 0}
+  input{display:block;width:100%;margin-top:6px}
+  #error,#feedback{color:#91371c}
+  @media(max-width:640px) {
+    padding: 24px 0;
+    article, #files {padding: 16px}
+    .metrics,.tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .metrics>div {padding:10px}
+    .tabs button {padding:10px 2px}
+    .top {gap:10px}
+    small {font-size:10px}
+    b {font-size:20px}
+  }
+}

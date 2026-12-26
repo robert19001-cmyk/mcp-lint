@@ -5,7 +5,7 @@ const bundle = async entry => (await build({entryPoints:[entry],write:false,mini
   target:'es2022',platform:'browser',format:'esm',conditions:['worker']})).outputFiles[0].contents;
 const resources = {};
 for(const file of ['index.html','app.js','style.css','analysis.js']){
-  const data = file==='analysis.js' ? await bundle('analyze.mjs') : readFileSync('public/'+file);
+  const data = file==='analysis.js' ? await bundle('analyze.mjs') : file==='app.js' ? await bundle('public/app.js') : readFileSync('public/'+file);
   resources[file] = gzipSync(data).toString('base64');
 }
 mkdirSync('dist',{recursive:true});

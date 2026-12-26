@@ -31,7 +31,7 @@ export default defineConfig({
     emptyOutDir: true,
     rolldownOptions: {
       input: ['./index.html', './docs/index.html', './evidence/index.html', './research/index.html',
-        './rules/index.html', './changelog/index.html', './playground/index.html', './recovery/index.html'].map(sitePath),
+        './rules/index.html', './changelog/index.html', './playground/index.html', './recovery/index.html', './studio/index.html'].map(sitePath),
     },
   },
 });

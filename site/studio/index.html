@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recovery Studio · MCP-Lint</title>
+  <meta name="description" content="Find the fields an agent needs to finish a task safely after a timeout. Compare MCP tool contracts in your browser.">
+  <meta name="theme-color" content="#f7f9fd">
+  <link rel="canonical" href="https://mcp-lint-alpha.vercel.app/studio/">
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MCP-Lint">
+  <meta property="og:title" content="Recovery Studio · MCP-Lint">
+  <meta property="og:description" content="Find the fields an agent needs to finish a task safely after a timeout. Compare MCP tool contracts in your browser.">
+  <meta property="og:url" content="https://mcp-lint-alpha.vercel.app/studio/">
+  <meta property="og:image" content="https://mcp-lint-alpha.vercel.app/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/src/styles.css">
+  <link rel="stylesheet" href="/src/studio.css">
+  <script type="module" src="/src/studio.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="%BASE_URL%" aria-label="mcp-lint home"><span class="brand-mark" aria-hidden="true"><i></i></span>mcp-lint</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="%BASE_URL%playground/">Playground</a>
+        <a href="%BASE_URL%recovery/" aria-current="page">Studio</a>
+        <a href="%BASE_URL%docs/">Docs</a>
+        <a href="%BASE_URL%research/">Research</a>
+      </nav>
+      <a class="header-github" href="https://github.com/robert19001-cmyk/mcp-lint">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="wrap" id="content"><section id="lab">
+<p class="eyebrow"><i></i> STUDIO · LOCAL ANALYSIS &nbsp; / &nbsp; MCP RECOVERY</p>
+<h1>Can your agent safely retry?</h1>
+<p>Find which response fields keep a timed-out operation from happening twice.</p>
+<div class="tabs" role="group" aria-label="Scenario">
+<button data-mode="lost" aria-pressed="true">Missing signal</button><button data-mode="safe">Backup signal</button><button data-mode="pending">Pending write</button><button data-mode="own">Your files</button></div>
+<div id="files" hidden>
+<p>Use local JSON files. No raw files are uploaded. <a href="https://github.com/robert19001-cmyk/mcp-lint/tree/feat/recovery-contract-audit/examples/outcome/orders">Example formats</a></p>
+<div class="grid"><label>Reviewed scenario<input type="file" id="model" accept=".json"></label><label>Before tools<input type="file" id="before" accept=".json"></label><label>After tools<input type="file" id="after" accept=".json"></label><label>Holdout calls · optional<input type="file" id="holdout" accept=".json"></label></div>
+<button id="compare" class="primary">Run comparison →</button>
+<details><summary>Build a draft from labeled calls</summary>
+<div class="grid"><label>Signal settings<input type="file" id="config" accept=".json"></label><label>Labeled MCP exchanges<input type="file" id="records" accept=".json"></label></div>
+<button id="learn">Generate draft</button><p id="draft"></p><button id="saveDraft" hidden>Download for review</button></details>
+</div>
+<article id="output" aria-live="polite">
+<div class="top"><small id="case"></small><span class="pill" id="verdict"></span></div>
+<h2 id="title"></h2><p id="message"></p>
+<div class="grid metrics"><div>Before <b id="old"></b></div><div>After <b id="new"></b></div><div>Critical fields <b id="singles"></b></div><div>Critical pairs <b id="pairs"></b></div></div>
+<div id="advice"></div><p id="validation"></p>
+<div class="top"><button id="export">Download evidence ↓</button><small>JSON &nbsp;·&nbsp; INCLUDES MODEL VALUES</small></div>
+</article>
+<p id="error" role="alert"></p>
+<p class="note">Results depend on your declared states and effects. The audit tests single fields and pairs, with a limit of 64 probes. It never calls your tools.</p>
+</section>
+</main>
+</body>
+</html>

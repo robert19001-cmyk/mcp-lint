@@ -2,9 +2,9 @@ name: Recovery Studio
 on:
   push:
     branches: [feat/recovery-contract-audit, main]
-    paths: ['src/**', 'studio/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
+    paths: ['src/**', 'studio/**', 'site/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
   pull_request:
-    paths: ['src/**', 'studio/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
+    paths: ['src/**', 'studio/**', 'site/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm run build && npm run version:check && npm test
+      - run: npm run site:build
       - run: npm ci --prefix studio --ignore-scripts
       - run: npm run build --prefix studio && npm test --prefix studio
       - name: Require detection of a changed outcome
