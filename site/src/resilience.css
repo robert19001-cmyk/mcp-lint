@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f7f9fd;color:#111b33;font:17px/1.48 system-ui,sans-serif}
+main{width:min(1060px,92%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ccd8ea;padding:24px 0}
+a{font:bold 24px system-ui;text-decoration:none;color:inherit;letter-spacing:-1px}
+a b,header span,h2{color:#2545d0}
+header span,h2,caption,#count{font:600 14px/1.4 ui-monospace,monospace;letter-spacing:.025em}
+h1{font-size:clamp(36px,5vw,62px);letter-spacing:-.055em;line-height:1.04;margin:40px 0 16px}
+main>p{max-width:760px;font-size:19px;color:#49566e;margin:0 0 32px}
+.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+section{background:white;border:1px solid #ccd8ea;padding:clamp(18px,3vw,34px);border-radius:20px;min-width:0}
+h2{margin:0 0 25px;text-transform:uppercase}
+label{display:block;font-weight:600;margin:16px 0 5px}
+select,input,button{cursor:pointer;accent-color:#3455ff}
+select{font:inherit;width:100%;border:1px solid #97a8c6;border-radius:7px;background:white;color:#111b33;padding:6px 12px}
+input{width:18px;height:18px;vertical-align:-3px;margin:0 6px 0 0}
+small,footer{display:block;color:#49566e;font-size:15px}
+#verdict{border-radius:9px;padding:12px;background:#d7f6ec;color:#095647;font-weight:600;margin:25px 0}
+#verdict.block{color:#932f17;background:#ffe7de}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+caption{text-align:left;color:#49566e;margin-bottom:8px}
+th,td{text-align:right;font-size:15px;padding:7px 0;border-bottom:1px solid #e2e8f4}
+th:first-child,td:first-child{text-align:left}
+.path{background:#111b33;color:white;border:0}
+.path h2,.path #count{color:#aec0ff}
+#count{margin:48px 0 10px}
+strong{font-size:clamp(26px,3vw,38px);letter-spacing:-.035em;overflow-wrap:anywhere}
+.path p{color:#dbe5ff}
+button{color:white;background:transparent;font:600 15px system-ui;border:1px solid #8092b4;padding:11px 15px;margin:4px 6px 4px 0;border-radius:9px}
+#choices button{color:#111b33;background:#e6eeff}
+#choices button:first-child{background:#8ff0df}
+button:hover{box-shadow:0 0 0 2px #99b4ff}
+ol{font:15px/1.65 ui-monospace,monospace;padding-left:28px;overflow-wrap:anywhere;color:#b9cdfa}
+footer{padding:24px 0 44px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}#count{margin-top:20px}header span{font-size:11px}a{font-size:20px}}

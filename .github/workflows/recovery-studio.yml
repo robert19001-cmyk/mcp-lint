@@ -1,7 +1,7 @@
 name: Recovery Studio
 on:
   push:
-    branches: [feat/recovery-contract-audit, main]
+    branches: [feat/recovery-contract-audit, feat/transport-resilience, main]
     paths: ['src/**', 'studio/**', 'site/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
   pull_request:
     paths: ['src/**', 'studio/**', 'site/**', 'tests/**', 'examples/outcome/**', '.github/workflows/recovery-studio.yml']
@@ -33,3 +33,13 @@ jobs:
           code=0
           node "$cli" outcome holdout scenario.json drift.json || code=$?
           test "$code" -eq 2
+      - name: Check delivery loss and publish a redacted summary
+        working-directory: examples/outcome/orders
+        run: |
+          cli=../../../dist/index.js
+          node "$cli" outcome resilience checkout.json before.json --losses 2 --max-calls 5 --format markdown >> "$GITHUB_STEP_SUMMARY"
+          node "$cli" outcome resilience deduplicated.json after.json --losses 3 --max-calls 4 --forbid-blind-risk --summary
+          code=0
+          node "$cli" outcome resilience checkout.json after.json --before before.json --summary > "$RUNNER_TEMP/lost.json" || code=$?
+          test "$code" -eq 2
+          node -e "const r=require(process.argv[1]); if(r.change!=='lost'||r.candidate.firstFailure!==1) process.exit(1)" "$RUNNER_TEMP/lost.json"

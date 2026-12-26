@@ -135,9 +135,8 @@ function changes(left: Surface, right: Surface): Change[] {
   return result;
 }
 
-function evaluate(model: Model, view: Surface): Result {
-  const available = [...view.keys()].sort();
-  const actions: OutcomeAction[] = model.actions.map(({ capability, edges }) => ({
+function projectActions(model: Model, view: Surface): OutcomeAction[] {
+  return model.actions.map(({ capability, edges }) => ({
     capability,
     // A forbidden state is a losing sink, even if a compensating action exists.
     edges: edges.filter(edge => !model.avoid.includes(edge.from)).map(edge => ({
@@ -145,6 +144,17 @@ function evaluate(model: Model, view: Surface): Result {
         .filter(([field]) => view.get(capability)?.has(field))),
     })),
   }));
+}
+
+// Internal projection shared by contract diffs and transport fault analysis.
+export function contractActions(model: Model, tools: readonly MCPTool[]) {
+  const view = surface(model, indexTools(tools));
+  return projectActions(model, view).filter(a => view.has(a.capability));
+}
+
+function evaluate(model: Model, view: Surface): Result {
+  const available = [...view.keys()].sort();
+  const actions = projectActions(model, view);
   const recovery = recoveryGraph(model.initial, model.goal, actions, available);
   const verify = recovery.guaranteed ? verifyRecoveryStrategy : verifyRecoveryCounterexample;
   if (!verify(model.initial, model.goal, actions, available, recovery)) {

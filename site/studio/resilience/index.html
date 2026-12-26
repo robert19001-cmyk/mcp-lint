@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulate lost MCP replies. Compare status checks and server-side deduplication before shipping an agent workflow.">
+  <title>Can your agent safely retry? · MCP-Lint</title>
+  <link rel="stylesheet" href="/src/resilience.css">
+  <script type="module" src="/src/resilience.js"></script>
+</head>
+<body>
+  <main>
+    <header><a href="https://mcp-lint-alpha.vercel.app/studio/"><b>[✓]</b> mcp-lint</a><span>STUDIO / RETRY LAB</span></header>
+    <h1>One order. How many calls?</h1>
+    <p>A timeout hides two possibilities. The order was created, or the request never arrived. Make exactly one order without creating a duplicate.</p>
+    <div class="grid">
+      <section>
+        <h2>01 &nbsp; Set the contract</h2>
+        <label for="losses">Maximum timeouts</label>
+        <select id="losses"><option>0</option><option selected>1</option><option>2</option><option>3</option></select>
+        <label><input id="signal" type="checkbox" checked> Require the committed field</label>
+        <small>When present, the status tells you definitively whether the order exists.</small>
+        <label><input id="dedup" type="checkbox"> Deduplicate on the server</label>
+        <small>Assume every submission uses the same key from the first attempt, and the server honors it throughout.</small>
+        <div id="verdict" aria-live="polite"></div>
+        <table><caption>Worst-case tool calls</caption>
+          <thead><tr><th>Timeouts ≤</th><th>Original</th><th>Yours</th></tr></thead>
+          <tbody id="curve"></tbody>
+        </table>
+      </section>
+      <section class="path">
+        <h2>02 &nbsp; Walk through the plan</h2>
+        <div aria-live="polite">
+          <div id="count"></div><strong id="action"></strong>
+          <p id="reason"></p>
+          <div id="choices"></div>
+          <ol id="trace"></ol>
+        </div>
+        <button id="restart">Start over</button>
+        <button id="save">Export JSON</button>
+      </section>
+    </div>
+    <footer><b>What this checks</b> · The original contract requires a status field and has no deduplication. Results apply only to this finite example. Writes settle before the next request. Late writes, stale reads and expiring keys need a different model. No real orders, uploads or AI calls.</footer>
+  </main>
+</body>
+</html>

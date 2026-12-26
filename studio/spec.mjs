@@ -135,3 +135,39 @@ test('sandbox checkout requires an invited owner even with a temporary test key'
   env.STRIPE_MODE='live';env.OPEN_SALES='managed-approved';
   assert.equal((await send('checkout',{plan:'pro'})).code,503);
 });
+
+for (const plan of ['pro', 'team']) {
+  test(plan + ': delayed payment grants access only after Stripe confirms settlement', async () => {
+    const { send, session, subscription, db, stripe, env } = fixture(plan);
+    const checkout = await send('checkout', { plan });
+    assert.equal(checkout.code, 200);
+    assert.equal((await send('history')).code, 402);
+    Object.assign(session, { customer: 'cus_test', subscription: 'sub_test',
+      status: 'complete', payment_status: 'unpaid' });
+    async function notify(type, id = session.id) {
+      const event = { type, data: { object: { ...session, id, payment_status: 'paid' } } };
+      const signature = stripe.webhooks.generateTestHeaderString({
+        payload: JSON.stringify(event), secret: env.STRIPE_WEBHOOK_SECRET
+      });
+      assert.equal((await send('webhook', event, owner, { 'stripe-signature': signature })).code, 200);
+    }
+    const bound = () => db.prepare('SELECT subscription FROM workspaces').get().subscription;
+    await notify('checkout.session.completed');
+    assert.equal(bound(), null);
+    assert.equal((await send('run', run)).code, 402);
+    session.payment_status = 'paid';
+    await notify('checkout.session.async_payment_succeeded', 'cs_test_other');
+    assert.equal(bound(), null);
+    await notify('checkout.session.async_payment_succeeded');
+    assert.equal(bound(), 'sub_test');
+    assert.equal((await send('history')).plan, plan);
+    assert.equal((await send('run', run)).code, 200);
+    assert.equal((await send('key', { role: 'reader', project: run.project })).code, plan === 'team' ? 200 : 403);
+    subscription.status = 'past_due';
+    assert.equal((await send('history')).code, 402);
+    subscription.status = 'active';
+    assert.equal((await send('history')).runs.length, 1);
+    subscription.status = 'canceled';
+    assert.equal((await send('run', run)).code, 402);
+  });
+}

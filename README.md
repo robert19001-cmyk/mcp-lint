@@ -11,6 +11,8 @@
 
 Proof page, with a live bench: [mcp-lint-alpha.vercel.app](https://mcp-lint-alpha.vercel.app/)
 
+**Development preview** · [Can your agent safely retry?](examples/outcome/orders/RESILIENCE.md) Compare two contracts under lost replies and inspect a recovery plan. Requires this branch build.
+
 MCP servers expose tool schemas consumed by **Claude**, **Cursor**, **Gemini**, **VS Code Copilot**, **Windsurf**, **Cline**, **OpenAI Agents SDK**, and **Continue.dev**. Each client has different JSON Schema support and quirks — a schema that works in Claude may silently break in Cursor or OpenAI. `mcp-lint` catches these issues before your users do.
 
 See [the changelog](CHANGELOG.md) for release-specific features and [the release guide](RELEASE.md) for distribution details.

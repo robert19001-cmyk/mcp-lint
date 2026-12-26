@@ -1,3 +1,4 @@
+import { registerResilience } from './resilience.js';
 import { isDeepStrictEqual } from 'node:util';
 import { loadFile } from '../../loaders/file-loader.js';
 import { recoveryGate, learnRecovery, checkRecordings, type RecordingConfig, auditRecovery, diffRecovery, type RecoveryScenario, type RecoveryDiff, type RecoveryAudit } from '../../outcome/index.js';
@@ -48,6 +49,7 @@ async function emitComparison(report: RecoveryDiff | RecoveryAudit, options: Rep
 export function registerOutcomeCommand(program: Command): void {
   const outcome = program.command('outcome')
     .description('Analyze a supplied finite model of tool outcomes');
+  registerResilience(outcome, readJson);
 
   outcome.command('gate <scenario> <before-tools> <after-tools> <holdout>')
     .description('Require a plan, complete field audit and matching held-out evidence')

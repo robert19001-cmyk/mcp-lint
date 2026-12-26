@@ -1,5 +1,7 @@
 # Can I safely submit this order again?
 
+[Retry Lab](RESILIENCE.md) starts before submission and tests up to three ambiguous timeouts anywhere in the workflow.
+
 An order request timed out. The first model assumes the write has settled. Either the order is absent or exactly one exists. A second submission in the latter state creates a duplicate. We need a finite plan that always ends with exactly one order.
 
 ## Try it locally
