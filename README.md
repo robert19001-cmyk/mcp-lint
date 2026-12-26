@@ -445,6 +445,21 @@ Rule severities: `"error"` | `"warning"` | `"info"` | `"off"`
 
 ## CI/CD — GitHub Actions
 
+### Complete quality workflow (v1.5.0)
+
+For a copy-ready, read-only workflow that validates schemas, compares lint findings with an approved snapshot, and generates a quality SVG, see the [GitHub Actions quality example](examples/github-actions/README.md).
+
+It includes a pinned npm lockfile, a non-empty snapshot guard, positive and negative fixtures, a reproducible smoke test, the [workflow template](examples/github-actions/.github/workflows/mcp-lint.yml), and README badge instructions. The workflow uploads JSON diagnostics and the SVG as an Actions artifact; it does not push commits or require write permissions.
+
+```bash
+npx --yes mcp-lint@1.5.0 check mcp/tools.json
+npx --yes mcp-lint@1.5.0 diff mcp/tools.baseline.json mcp/tools.json --format json
+npx --yes mcp-lint@1.5.0 badge mcp/tools.json --format svg --out mcp-lint.svg
+```
+
+The example treats schema errors as blocking, reports warnings without failing, and guards against empty snapshots. The grade measures the saved schemas, not whether a real MCP client accepts them. The diagnostic diff is not a full API compatibility checker. For a stable README score badge, copy the SVG into the repository during a reviewed change; GitHub's separate native workflow badge updates automatically.
+
+
 ### Using the official Action
 
 ```yaml

@@ -1,0 +1,110 @@
+name: MCP schema quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MCP_LINT: ./.github/mcp-lint-ci/node_modules/.bin/mcp-lint
+  MCP_LINT_CONFIG: .github/mcp-lint-ci/config.json
+  MCP_CURRENT: mcp/tools.json
+  MCP_BASELINE: mcp/tools.baseline.json
+
+jobs:
+  quality:
+    name: MCP schema quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+
+      - name: Install pinned CLI
+        run: |
+          npm ci --prefix .github/mcp-lint-ci --ignore-scripts --no-audit --no-fund
+          test "$("$MCP_LINT" --version)" = "1.5.0"
+
+      - name: Prepare reports directory
+        id: prepare
+        run: |
+          report_dir="$RUNNER_TEMP/mcp-lint-results"
+          mkdir -p "$report_dir"
+          printf 'REPORT_DIR=%s\n' "$report_dir" >> "$GITHUB_ENV"
+
+      - name: Validate snapshot envelopes
+        id: inputs
+        run: |
+          node .github/mcp-lint-ci/validate-snapshots.mjs "$MCP_BASELINE" "$MCP_CURRENT" \
+            > "$REPORT_DIR/inputs.txt" 2>&1
+
+      - name: Validate tool schemas
+        id: check
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: |
+          "$MCP_LINT" check "$MCP_CURRENT" --config "$MCP_LINT_CONFIG" --format json \
+            > "$REPORT_DIR/check.json" 2> "$REPORT_DIR/check.stderr.txt"
+
+      - name: Detect lint regressions
+        id: diff
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: |
+          "$MCP_LINT" diff "$MCP_BASELINE" "$MCP_CURRENT" --config "$MCP_LINT_CONFIG" --format json \
+            > "$REPORT_DIR/diff.json" 2> "$REPORT_DIR/diff.stderr.txt"
+
+      - name: Generate quality badge
+        id: badge
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: |
+          "$MCP_LINT" badge "$MCP_CURRENT" --config "$MCP_LINT_CONFIG" \
+            --format svg --label mcp-lint --out "$REPORT_DIR/mcp-lint.svg" \
+            > "$REPORT_DIR/badge.stdout.txt" 2> "$REPORT_DIR/badge.stderr.txt"
+          test -s "$REPORT_DIR/mcp-lint.svg"
+
+      - name: Summarize quality checks
+        if: ${{ !cancelled() }}
+        env:
+          INPUTS: ${{ steps.inputs.outcome }}
+          CHECK: ${{ steps.check.outcome }}
+          DIFF: ${{ steps.diff.outcome }}
+          BADGE: ${{ steps.badge.outcome }}
+        run: |
+          {
+            echo '## MCP-Lint 1.5.0'
+            echo '| Step | Outcome |'
+            echo '| --- | --- |'
+            printf '| Snapshot envelope | %s |\n' "${INPUTS:-skipped}"
+            printf '| Schema check | %s |\n' "${CHECK:-skipped}"
+            printf '| Regression diff | %s |\n' "${DIFF:-skipped}"
+            printf '| Quality badge | %s |\n' "${BADGE:-skipped}"
+            echo
+            echo 'Download JSON diagnostics and the SVG from the run artifact.'
+            echo 'The badge measures schema quality; it is not proof of CI success.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload diagnostics and SVG
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mcp-lint-results
+          path: ${{ runner.temp }}/mcp-lint-results/
+          if-no-files-found: error
+          retention-days: 14

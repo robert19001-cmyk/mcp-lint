@@ -1,0 +1,43 @@
+{
+  "tools": [
+    {
+      "name": "lookup_product",
+      "title": "Look up product",
+      "description": "Retrieve the product name for a known stock keeping unit (SKU).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "SKU",
+            "description": "Unique product identifier.",
+            "required": false
+          }
+        },
+        "required": [
+          "sku"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Product name",
+            "description": "Display name of the product."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}
