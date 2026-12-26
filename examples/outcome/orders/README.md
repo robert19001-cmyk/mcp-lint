@@ -75,3 +75,11 @@ The envelope has status `review-required`. Inspect its `gaps` and each transitio
 Use calls from a separate time window for holdout. The [drift fixture](drift.json) deliberately contradicts the model at record 2. Expect `drift` and exit 2. Missing edge coverage alone yields `partial` and exit 2. Exit 0 means every recorded transition matched and every modeled edge appeared. It cannot certify unobserved behavior. A malformed record returns 1. SDK equivalents are `learnRecovery(settings, exchanges)` and `checkRecordings(model, exchanges)`.
 
 [Try the browser preview](https://mcp-lint.robert19001-cmyk.workers.dev/). Select **Your files** to compare a reviewed model against before and after definitions, optionally with holdout calls. The browser accepts files up to 4 MB each and stops long analyses after 12 seconds.
+
+## Use one offline CI gate
+
+```sh
+node ../../../dist/index.js outcome gate scenario.json before.json redundant.json recordings.json
+```
+
+This demonstration uses synthetic acceptance records. Use a separate independently labeled holdout set for real releases. Exit 0 requires a guaranteed plan in the supplied candidate model, a complete field audit, matching recorded transitions with full edge coverage and no critical single field. Add `--fail-on any` to reject a critical pair as well. A failed gate returns 2, invalid input returns 1. Missing measurements are never treated as zero. The compact JSON omits names, values and state labels. No upload is performed. Inspect `outcome diff`, `outcome audit` and `outcome holdout` locally for details.

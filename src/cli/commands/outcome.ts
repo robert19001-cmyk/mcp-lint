@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { loadFile } from '../../loaders/file-loader.js';
-import { learnRecovery, checkRecordings, type RecordingConfig, auditRecovery, diffRecovery, type RecoveryScenario, type RecoveryDiff, type RecoveryAudit } from '../../outcome/index.js';
+import { recoveryGate, learnRecovery, checkRecordings, type RecordingConfig, auditRecovery, diffRecovery, type RecoveryScenario, type RecoveryDiff, type RecoveryAudit } from '../../outcome/index.js';
 import { readFile } from 'node:fs/promises';
 import type { Command } from 'commander';
 import { assessOutcomeInput, outcomeTraceInput, planOutcomeInput, verifyOutcomeInput } from '../../outcome/trace-input.js';
@@ -48,6 +48,21 @@ async function emitComparison(report: RecoveryDiff | RecoveryAudit, options: Rep
 export function registerOutcomeCommand(program: Command): void {
   const outcome = program.command('outcome')
     .description('Analyze a supplied finite model of tool outcomes');
+
+  outcome.command('gate <scenario> <before-tools> <after-tools> <holdout>')
+    .description('Require a plan, complete field audit and matching held-out evidence')
+    .option('--fail-on <risk>', 'Reject critical singletons or any critical set (single|any)', 'single')
+    .action(async (model: string, before: string, after: string, holdout: string, options: {failOn: 'single'|'any'}) => {
+      try {
+        const report = recoveryGate(await readJson(model) as RecoveryScenario,
+          await loadFile(before), await loadFile(after), await readJson(holdout), options.failOn);
+        process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+        if (!report.passed) process.exitCode = 2;
+      } catch {
+        process.stderr.write('Outcome gate: invalid input or computation error. Check individual commands locally.\n');
+        process.exitCode = 1;
+      }
+    });
 
   outcome.command('learn <settings> <recordings>')
     .description('Draft a recovery model from independently labeled MCP exchanges')

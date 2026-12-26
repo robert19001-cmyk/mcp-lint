@@ -506,3 +506,4 @@ export function minimalCapabilityChanges(
 
 export { diffRecovery, auditRecovery, type RecoveryScenario, type RecoveryDiff, type RecoveryAudit } from './diff.js';
 export { learnRecovery, checkRecordings, type RecordingConfig } from './learn.js';
+export { recoveryGate } from './gate.js';

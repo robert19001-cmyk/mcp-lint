@@ -67,3 +67,17 @@ it('rejects altered reports even when the candidate passes', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it('requires a matching holdout and applies field policy without exposing scenario data', async()=>{
+  const records = root + 'recordings.json';
+  const gate = (...args: string[]) => run('gate', model, before, ...args);
+  const ok = await gate(both,records);
+  expect(ok.exit).toBe(0);
+  expect(ok.result).toMatchObject({passed:true,status:'preserved',audit:{singles:0,pairs:1}});
+  expect(JSON.stringify(ok.result)).not.toMatch(/committed|receipt|order_status|duplicate|synthetic/);
+  expect((await gate(both,records,'--fail-on','any')).result.reasons).toEqual(['critical-pair']);
+  expect((await gate(before,records)).result.reasons).toEqual(['critical-single']);
+  expect((await gate(both,root+'drift.json')).result.reasons).toEqual(['holdout-drift']);
+  expect((await gate(after,records)).exit).toBe(2);
+  expect((await gate(both,records,'--fail-on','off')).exit).toBe(1);
+});

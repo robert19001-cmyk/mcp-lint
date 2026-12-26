@@ -28,6 +28,7 @@ jobs:
           cli=../../../dist/index.js
           node "$cli" outcome learn signals.json recordings.json > "$RUNNER_TEMP/draft.json"
           node "$cli" outcome audit scenario.json redundant.json --fail-on single --summary
+          node "$cli" outcome gate scenario.json before.json redundant.json recordings.json
           code=0
           node "$cli" outcome holdout scenario.json drift.json || code=$?
           test "$code" -eq 2

@@ -38,3 +38,12 @@ it('rejects unmatched calls, errors and incomplete observations', () => {
   expect(() => learnRecovery(config,[])).toThrow();
   expect(() => learnRecovery({...config,signals:[...config.signals,...config.signals]},events)).toThrow();
 });
+
+it('refuses partial holdouts and missing candidate tools', async()=>{
+  const {recoveryGate} = await import('../../src/outcome/index.js');
+  const before = get('before').tools;
+  expect(recoveryGate(scenario,before,get('redundant').tools,events.slice(1)).reasons).toContain('holdout-partial');
+  const missing = recoveryGate(scenario,before,before.slice(1),events);
+  expect(missing.reasons).toContain('audit-missing-tool');
+  expect(missing.audit.singles).toBeNull();
+});

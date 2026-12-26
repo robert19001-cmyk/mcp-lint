@@ -593,7 +593,7 @@ const fixed = applyFixes(tools, diagnostics);
 
 ### Can an agent still finish an order after a timeout? (unreleased)
 
-[Try MCP-Lint Studio](https://mcp-lint.robert19001-cmyk.workers.dev/) in your browser. Local analysis is free. The public preview has no checkout or hosted history. Use `outcome learn` to draft a model from independently labeled MCP calls and `outcome holdout` to detect unexpected transitions or incomplete coverage on separate data. [Recording format and limitations](examples/outcome/orders/README.md#derive-a-draft-from-real-exchanges-experimental).
+[Try MCP-Lint Studio](https://mcp-lint.robert19001-cmyk.workers.dev/) in your browser. Local analysis is free. The public preview has no checkout or hosted history. Use `outcome gate` for one offline release check, `outcome learn` to draft a model from independently labeled MCP calls and `outcome holdout` to detect unexpected transitions or incomplete coverage on separate data. [Recording format and limitations](examples/outcome/orders/README.md#derive-a-draft-from-real-exchanges-experimental).
 
 A server can make a status field optional and leave an agent unable to tell whether retrying would create a duplicate. Compare two tool lists against the same recovery scenario, or find the individual fields and pairs whose loss would break every safe strategy.
 
