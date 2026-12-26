@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- Compare modeled recovery across MCP tool lists and search for repairs with `outcome diff`. Identify critical response fields and pairs with `outcome audit`. Both commands support CI gates, summaries and report verification. The SDK exposes `diffRecovery` and `auditRecovery` under `mcp-lint/outcome`.
+
+### Fixed
+
+- Preserve declared `outputSchema` in serialized tool snapshots. Recapture older snapshots before comparing response guarantees.
+
 ## [1.5.0] — 2026-12-24
 
 ### Added

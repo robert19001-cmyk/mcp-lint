@@ -591,6 +591,20 @@ const diagnostics = engine.lint(tools);
 const fixed = applyFixes(tools, diagnostics);
 ```
 
+### Can an agent still finish an order after a timeout? (unreleased)
+
+A server can make a status field optional and leave an agent unable to tell whether retrying would create a duplicate. Compare two tool lists against the same recovery scenario, or find the individual fields and pairs whose loss would break every safe strategy.
+
+```bash
+# From the repository root after npm ci and npm run build
+orders=examples/outcome/orders
+node dist/index.js outcome audit "$orders/scenario.json" "$orders/redundant.json" --fail-on single --summary
+# Deliberate regression, exits 2 and identifies order_status.committed
+node dist/index.js outcome diff "$orders/scenario.json" "$orders/before.json" "$orders/after.json" --summary
+```
+
+The check runs offline. Its conclusions depend on the states, possible effects and observations you provide. See the [order example and CI guide](examples/outcome/orders/README.md) for a pending write that defeats both status fields, report verification and search limits.
+
 ### Finite-state recovery models
 
 Use the optional `mcp-lint/outcome` entry point to check a hypothetical operation with explicit string state IDs, JSON observations and a single goal. Each edge declares one possible outcome of an action. Actions with the same capability can still represent different decisions.

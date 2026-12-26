@@ -7,6 +7,7 @@ export function serializeTools(tools: MCPTool[]): string {
     if (tool.title) record.title = tool.title;
     if (tool.description) record.description = tool.description;
     record.inputSchema = tool.inputSchema ?? {};
+    if (tool.outputSchema !== undefined) record.outputSchema = tool.outputSchema;
     if (tool.annotations && Object.keys(tool.annotations).length > 0) {
       record.annotations = tool.annotations;
     }
